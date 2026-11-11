@@ -8,6 +8,7 @@ urlpatterns = [
     path("api/v1/auth/", include("apps.accounts.urls")),
     path("api/v1/organizations/", include("apps.organizations.urls")),
     path("api/v1/orders/", include("apps.orders.urls")),
+    path("api/v1/ai/", include("apps.ai_engine.urls")),
 ]
 
 if settings.DEBUG:
