@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.organizations.models import Organization
+from apps.organizations.permissions import IsOrganizationMember
 
 
 class OrderExtractionSerializer(serializers.Serializer):

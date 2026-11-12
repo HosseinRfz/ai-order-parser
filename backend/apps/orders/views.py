@@ -3,11 +3,16 @@ from rest_framework.permissions import IsAuthenticated
 
 from .models import Order
 from .serializers import OrderSerializer
+from apps.organizations.permissions import IsOrganizationMember
 
 
 class OrderListCreateView(generics.ListCreateAPIView):
     serializer_class = OrderSerializer
-    permission_classes = [IsAuthenticated]
+
+    permission_classes = [
+        IsAuthenticated,
+        IsOrganizationMember,
+    ]
 
     def get_queryset(self):
         return Order.objects.filter(
@@ -17,7 +22,11 @@ class OrderListCreateView(generics.ListCreateAPIView):
 
 class OrderDetailView(generics.RetrieveAPIView):
     serializer_class = OrderSerializer
-    permission_classes = [IsAuthenticated]
+
+    permission_classes = [
+        IsAuthenticated,
+        IsOrganizationMember,
+    ]
 
     def get_queryset(self):
         return Order.objects.filter(

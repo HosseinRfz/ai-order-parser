@@ -3,7 +3,7 @@ import os
 
 from django.core.exceptions import ImproperlyConfigured
 from openai import OpenAI
-
+from apps.products.services import find_matching_products
 
 def get_deepseek_client():
     api_key = os.getenv("DEEPSEEK_API_KEY")
@@ -76,3 +76,19 @@ Rules:
         raise ValueError("DeepSeek returned an empty response.")
 
     return json.loads(content)
+
+
+def match_extracted_products(extracted_data, organization_id):
+    for item in extracted_data.get("items", []):
+        product_name = item.get("product_name", "").strip()
+
+        if not product_name:
+            item["product_matches"] = []
+            continue
+
+        item["product_matches"] = find_matching_products(
+            organization_id=organization_id,
+            product_name=product_name,
+        )
+
+    return extracted_data

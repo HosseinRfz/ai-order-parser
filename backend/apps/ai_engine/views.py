@@ -1,4 +1,3 @@
-
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -8,11 +7,16 @@ from django.core.exceptions import ImproperlyConfigured
 from openai import OpenAIError
 
 from .serializers import OrderExtractionSerializer
-from .services import extract_order_data
+from .services import extract_order_data, match_extracted_products
+
+from apps.organizations.permissions import IsOrganizationMember
 
 
 class OrderExtractionView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [
+        IsAuthenticated,
+        IsOrganizationMember,
+    ]
 
     def post(self, request):
         serializer = OrderExtractionSerializer(
@@ -25,6 +29,12 @@ class OrderExtractionView(APIView):
 
         try:
             extracted_data = extract_order_data(raw_text)
+            organization_id = serializer.validated_data["organization"].id
+
+            extracted_data = match_extracted_products(
+                extracted_data,
+                organization_id,
+            )
 
         except ImproperlyConfigured:
             return Response(
