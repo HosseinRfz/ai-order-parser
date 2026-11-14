@@ -421,3 +421,20 @@ class OrderAPITests(APITestCase):
             response.status_code,
             status.HTTP_400_BAD_REQUEST,
         )
+
+    def test_member_can_delete_order(self):
+        self.authenticate(self.staff)
+        order_id = self.order.id
+
+        response = self.client.delete(self.detail_url(order_id))
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Order.objects.filter(id=order_id).exists())
+
+    def test_member_cannot_delete_foreign_order(self):
+        self.authenticate(self.owner)
+
+        response = self.client.delete(self.detail_url(self.foreign_order.id))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Order.objects.filter(id=self.foreign_order.id).exists())

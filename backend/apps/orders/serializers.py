@@ -29,6 +29,7 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "organization",
+            "store_order_number",
             "buyer_first_name",
             "buyer_last_name",
             "buyer_phone",
@@ -45,6 +46,7 @@ class OrderSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
+            "store_order_number",
             "total_price",
             "status",
             "processing_status",

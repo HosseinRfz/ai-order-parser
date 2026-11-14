@@ -59,7 +59,17 @@ export function OrganizationPage() {
   })
 
   const updateOrgMutation = useMutation({
-    mutationFn: () => orgApi.update(organization!.id, orgForm),
+    mutationFn: () => {
+      const website = orgForm.website.trim()
+      const normalizedWebsite =
+        website && !/^[a-z][a-z0-9+.-]*:\/\//i.test(website)
+          ? `https://${website}`
+          : website
+      return orgApi.update(organization!.id, {
+        ...orgForm,
+        website: normalizedWebsite,
+      })
+    },
     onSuccess: async () => {
       await refreshOrgs()
     },
@@ -199,7 +209,8 @@ export function OrganizationPage() {
               disabled={!canManageTeam(role)}
             />
             <Input
-              label="وب‌سایت"
+              label="وب‌سایت یا فروشگاه آنلاین"
+              placeholder="www.chdn.ir"
               value={orgForm.website}
               onChange={(e) => setOrgForm((f) => ({ ...f, website: e.target.value }))}
               disabled={!canManageTeam(role)}

@@ -127,6 +127,19 @@ class OrganizationAndMembershipTests(APITestCase):
         self.organization.refresh_from_db()
         self.assertEqual(self.organization.name, "Updated Name")
 
+    def test_website_without_scheme_is_normalized(self):
+        self.authenticate(self.admin)
+
+        response = self.client.patch(
+            f"{self.organization_url}{self.organization.id}/",
+            {"website": "www.chdn.ir"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.organization.refresh_from_db()
+        self.assertEqual(self.organization.website, "https://www.chdn.ir")
+
     def test_admin_cannot_delete_organization(self):
         self.authenticate(self.admin)
 

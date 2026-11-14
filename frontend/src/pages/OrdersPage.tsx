@@ -1,41 +1,266 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { orderApi } from '../api'
+import { ApiError } from '../api/client'
 import { useOrg } from '../context/OrgContext'
 import {
+  canConfirmOrder,
   formatDate,
   formatMoney,
+  formatPriceInput,
   orderStatusLabel,
+  parsePriceInput,
   sourceLabel,
   toFaDigits,
 } from '../lib/format'
-import { Badge, Button, EmptyState, PageHeader, Panel, Select, Spinner } from '../components/ui'
-import type { OrderStatus } from '../types'
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorBanner,
+  Input,
+  PageHeader,
+  Panel,
+  Select,
+  Spinner,
+} from '../components/ui'
+import type { Order, OrderStatus } from '../types'
+
+function orderAmount(order: Order) {
+  if (order.total_price === null || order.total_price === '') return null
+  const n = Number(order.total_price)
+  return Number.isFinite(n) ? n : null
+}
+
+function orderItemCount(order: Order) {
+  return (order.items ?? []).reduce((sum, item) => sum + (item.quantity || 0), 0)
+}
 
 export function OrdersPage() {
-  const { organization } = useOrg()
+  const { organization, role } = useOrg()
+  const queryClient = useQueryClient()
   const orgId = organization?.id
+  const canConfirm = canConfirmOrder(role)
   const [status, setStatus] = useState<'ALL' | OrderStatus>('ALL')
-  const [q, setQ] = useState('')
+  const [buyer, setBuyer] = useState('')
+  const [minAmount, setMinAmount] = useState('')
+  const [maxAmount, setMaxAmount] = useState('')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [error, setError] = useState('')
+  const [busyId, setBusyId] = useState<number | null>(null)
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [bulkBusy, setBulkBusy] = useState(false)
+
   const ordersQuery = useQuery({
     queryKey: ['orders', orgId],
     queryFn: () => orderApi.list(orgId!),
     enabled: Boolean(orgId),
   })
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => orderApi.remove(id),
+  })
+
+  const confirmMutation = useMutation({
+    mutationFn: (id: number) => orderApi.confirm(id),
+  })
+
+  async function refreshOrders() {
+    await queryClient.invalidateQueries({ queryKey: ['orders', orgId] })
+  }
+
   const orders = useMemo(() => {
     let list = ordersQuery.data ?? []
-    if (status !== 'ALL') list = list.filter((o) => o.status === status)
-    if (q.trim()) {
-      const needle = q.trim().toLowerCase()
+
+    if (status !== 'ALL') {
+      list = list.filter((o) => o.status === status)
+    }
+
+    if (buyer.trim()) {
+      const needle = buyer.trim().toLowerCase()
       list = list.filter((o) => {
-        const buyer = `${o.buyer_first_name} ${o.buyer_last_name} ${o.buyer_phone}`.toLowerCase()
-        return buyer.includes(needle) || String(o.id).includes(needle)
+        const hay = `${o.buyer_first_name} ${o.buyer_last_name} ${o.buyer_phone}`.toLowerCase()
+        return hay.includes(needle)
       })
     }
+
+    const minRaw = parsePriceInput(minAmount)
+    const maxRaw = parsePriceInput(maxAmount)
+    const min = minRaw ? Number(minRaw) : null
+    const max = maxRaw ? Number(maxRaw) : null
+
+    if (min !== null || max !== null) {
+      list = list.filter((o) => {
+        const amount = orderAmount(o)
+        if (amount === null) return false
+        if (min !== null && amount < min) return false
+        if (max !== null && amount > max) return false
+        return true
+      })
+    }
+
+    if (dateFrom) {
+      const from = new Date(`${dateFrom}T00:00:00`)
+      list = list.filter((o) => new Date(o.created_at) >= from)
+    }
+    if (dateTo) {
+      const to = new Date(`${dateTo}T23:59:59.999`)
+      list = list.filter((o) => new Date(o.created_at) <= to)
+    }
+
     return [...list].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
-  }, [ordersQuery.data, status, q])
+  }, [ordersQuery.data, status, buyer, minAmount, maxAmount, dateFrom, dateTo])
+
+  useEffect(() => {
+    const visible = new Set(orders.map((o) => o.id))
+    setSelectedIds((prev) => prev.filter((id) => visible.has(id)))
+  }, [orders])
+
+  const summary = useMemo(() => {
+    let totalAmount = 0
+    let hasAmount = false
+    let totalItems = 0
+
+    for (const order of orders) {
+      totalItems += orderItemCount(order)
+      const amount = orderAmount(order)
+      if (amount !== null) {
+        totalAmount += amount
+        hasAmount = true
+      }
+    }
+
+    return {
+      count: orders.length,
+      items: totalItems,
+      amount: hasAmount ? totalAmount : null,
+    }
+  }, [orders])
+
+  const selectedOrders = useMemo(
+    () => orders.filter((o) => selectedIds.includes(o.id)),
+    [orders, selectedIds],
+  )
+  const selectedDrafts = useMemo(
+    () => selectedOrders.filter((o) => o.status === 'DRAFT'),
+    [selectedOrders],
+  )
+  const allVisibleSelected =
+    orders.length > 0 && orders.every((o) => selectedIds.includes(o.id))
+  const someVisibleSelected = selectedIds.length > 0 && !allVisibleSelected
+
+  function toggleOne(id: number) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    )
+  }
+
+  function toggleAllVisible() {
+    if (allVisibleSelected) {
+      setSelectedIds([])
+      return
+    }
+    setSelectedIds(orders.map((o) => o.id))
+  }
+
+  function clearFilters() {
+    setStatus('ALL')
+    setBuyer('')
+    setMinAmount('')
+    setMaxAmount('')
+    setDateFrom('')
+    setDateTo('')
+  }
+
+  async function confirmOne(order: Order) {
+    if (!window.confirm(`سفارش #${order.store_order_number} تأیید شود؟`)) return
+    setError('')
+    setBusyId(order.id)
+    try {
+      await confirmMutation.mutateAsync(order.id)
+      await refreshOrders()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تأیید سفارش ناموفق بود.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function deleteOne(order: Order) {
+    if (
+      !window.confirm(
+        `سفارش #${order.store_order_number} حذف شود؟ این کار قابل بازگشت نیست.`,
+      )
+    ) {
+      return
+    }
+    setError('')
+    setBusyId(order.id)
+    try {
+      await deleteMutation.mutateAsync(order.id)
+      setSelectedIds((prev) => prev.filter((id) => id !== order.id))
+      await refreshOrders()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'حذف سفارش ناموفق بود.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function confirmSelected() {
+    if (!selectedDrafts.length) {
+      setError('بین موارد انتخاب‌شده پیش‌نویسی برای تأیید نیست.')
+      return
+    }
+    if (
+      !window.confirm(
+        `${toFaDigits(selectedDrafts.length)} پیش‌نویس تأیید شود؟`,
+      )
+    ) {
+      return
+    }
+    setError('')
+    setBulkBusy(true)
+    try {
+      for (const order of selectedDrafts) {
+        await confirmMutation.mutateAsync(order.id)
+      }
+      setSelectedIds([])
+      await refreshOrders()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تأیید گروهی ناموفق بود.')
+      await refreshOrders()
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  async function deleteSelected() {
+    if (!selectedOrders.length) return
+    if (
+      !window.confirm(
+        `${toFaDigits(selectedOrders.length)} سفارش حذف شود؟ این کار قابل بازگشت نیست.`,
+      )
+    ) {
+      return
+    }
+    setError('')
+    setBulkBusy(true)
+    try {
+      for (const order of selectedOrders) {
+        await deleteMutation.mutateAsync(order.id)
+      }
+      setSelectedIds([])
+      await refreshOrders()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'حذف گروهی ناموفق بود.')
+      await refreshOrders()
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   if (ordersQuery.isLoading) return <Spinner />
 
@@ -47,7 +272,7 @@ export function OrdersPage() {
         actions={
           <>
             <Link to="/intake">
-              <Button variant="secondary">ورود از فایل / AI</Button>
+              <Button variant="secondary">ورود فایل</Button>
             </Link>
             <Link to="/orders/new">
               <Button>سفارش جدید</Button>
@@ -57,14 +282,12 @@ export function OrdersPage() {
       />
 
       <Panel className="mb-4">
-        <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
-          <input
-            className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
-            placeholder="جستجو بر اساس نام، تلفن یا شناسه…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <Select value={status} onChange={(e) => setStatus(e.target.value as 'ALL' | OrderStatus)}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Select
+            label="وضعیت"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as 'ALL' | OrderStatus)}
+          >
             <option value="ALL">همه وضعیت‌ها</option>
             {Object.entries(orderStatusLabel).map(([value, label]) => (
               <option key={value} value={value}>
@@ -72,8 +295,105 @@ export function OrdersPage() {
               </option>
             ))}
           </Select>
+          <Input
+            label="خریدار"
+            placeholder="نام، نام خانوادگی یا تلفن"
+            value={buyer}
+            onChange={(e) => setBuyer(e.target.value)}
+          />
+          <Input
+            label="حداقل مبلغ (ریال)"
+            placeholder="۱۰۰,۰۰۰"
+            value={minAmount}
+            onChange={(e) => setMinAmount(formatPriceInput(e.target.value))}
+            inputMode="decimal"
+            dir="ltr"
+          />
+          <Input
+            label="حداکثر مبلغ (ریال)"
+            placeholder="۵,۰۰۰,۰۰۰"
+            value={maxAmount}
+            onChange={(e) => setMaxAmount(formatPriceInput(e.target.value))}
+            inputMode="decimal"
+            dir="ltr"
+          />
+          <Input
+            label="از تاریخ"
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            dir="ltr"
+          />
+          <Input
+            label="تا تاریخ"
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            dir="ltr"
+          />
+        </div>
+        <div className="mt-3 flex justify-end">
+          <Button type="button" variant="ghost" onClick={clearFilters}>
+            پاک کردن فیلترها
+          </Button>
         </div>
       </Panel>
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <Panel className="!p-4">
+          <div className="text-xs text-ink-soft">تعداد سفارش‌ها</div>
+          <div className="mt-1 text-xl font-bold">{toFaDigits(summary.count)}</div>
+        </Panel>
+        <Panel className="!p-4">
+          <div className="text-xs text-ink-soft">مجموع اقلام</div>
+          <div className="mt-1 text-xl font-bold">{toFaDigits(summary.items)}</div>
+        </Panel>
+        <Panel className="!p-4">
+          <div className="text-xs text-ink-soft">مجموع مبلغ</div>
+          <div className="mt-1 text-xl font-bold">
+            {summary.amount === null ? '—' : formatMoney(summary.amount)}
+          </div>
+        </Panel>
+      </div>
+
+      {selectedIds.length > 0 ? (
+        <Panel className="mb-4 !p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">
+              {toFaDigits(selectedIds.length)} سفارش انتخاب شده
+              {selectedDrafts.length
+                ? ` · ${toFaDigits(selectedDrafts.length)} پیش‌نویس`
+                : ''}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {canConfirm ? (
+                <Button
+                  disabled={bulkBusy || !selectedDrafts.length}
+                  onClick={confirmSelected}
+                >
+                  {bulkBusy ? 'در حال انجام…' : 'تأیید انتخاب‌شده‌ها'}
+                </Button>
+              ) : null}
+              <Button variant="danger" disabled={bulkBusy} onClick={deleteSelected}>
+                حذف انتخاب‌شده‌ها
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={bulkBusy}
+                onClick={() => setSelectedIds([])}
+              >
+                لغو انتخاب
+              </Button>
+            </div>
+          </div>
+        </Panel>
+      ) : null}
+
+      {error ? (
+        <div className="mb-4">
+          <ErrorBanner message={error} />
+        </div>
+      ) : null}
 
       <Panel>
         {orders.length === 0 ? (
@@ -88,59 +408,148 @@ export function OrdersPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="w-full min-w-[900px] table-fixed text-sm">
+              <colgroup>
+                <col className="w-10" />
+                <col className="w-[7.5rem]" />
+                <col className="w-[12rem]" />
+                <col className="w-[6.5rem]" />
+                <col className="w-[4.5rem]" />
+                <col className="w-[9rem]" />
+                <col className="w-[6.5rem]" />
+                <col />
+              </colgroup>
               <thead>
                 <tr className="border-b border-line text-right text-ink-soft">
+                  <th className="pb-3 pl-2 text-center font-medium">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = someVisibleSelected
+                      }}
+                      onChange={toggleAllVisible}
+                      aria-label="انتخاب همه"
+                    />
+                  </th>
                   <th className="pb-3 font-medium">سفارش</th>
                   <th className="pb-3 font-medium">خریدار</th>
                   <th className="pb-3 font-medium">منبع</th>
                   <th className="pb-3 font-medium">اقلام</th>
                   <th className="pb-3 font-medium">مبلغ</th>
                   <th className="pb-3 font-medium">وضعیت</th>
+                  <th className="pb-3 font-medium">عملیات</th>
                 </tr>
               </thead>
               <tbody>
-                {orders.map((order) => (
-                  <tr key={order.id} className="border-b border-line/60 last:border-0 hover:bg-mist/50">
-                    <td className="py-3.5">
-                      <Link
-                        to={`/orders/${order.id}`}
-                        className="font-semibold text-sage hover:underline"
-                      >
-                        #{toFaDigits(order.id)}
-                      </Link>
-                      <div className="text-xs text-ink-soft">{formatDate(order.created_at)}</div>
-                    </td>
-                    <td className="py-3.5">
-                      <div>
-                        {[order.buyer_first_name, order.buyer_last_name].filter(Boolean).join(' ') ||
-                          'بدون نام'}
-                      </div>
-                      <div className="text-xs text-ink-soft" dir="ltr">
-                        {order.buyer_phone || '—'}
-                      </div>
-                    </td>
-                    <td className="py-3.5">{sourceLabel[order.source] ?? order.source}</td>
-                    <td className="py-3.5">{toFaDigits(order.items?.length ?? 0)}</td>
-                    <td className="py-3.5">{formatMoney(order.total_price)}</td>
-                    <td className="py-3.5">
-                      <Badge
-                        tone={
-                          order.status === 'DRAFT'
-                            ? 'warn'
-                            : order.status === 'CONFIRMED'
-                              ? 'success'
-                              : order.status === 'CANCELLED'
-                                ? 'danger'
-                                : 'info'
-                        }
-                      >
-                        {orderStatusLabel[order.status]}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
+                {orders.map((order) => {
+                  const checked = selectedIds.includes(order.id)
+                  const buyerName =
+                    [order.buyer_first_name, order.buyer_last_name]
+                      .filter(Boolean)
+                      .join(' ') || 'بدون نام'
+                  return (
+                    <tr
+                      key={order.id}
+                      className={`border-b border-line/60 last:border-0 hover:bg-mist/50 ${
+                        checked ? 'bg-sage/5' : ''
+                      }`}
+                    >
+                      <td className="py-3.5 pl-2 text-center align-middle">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleOne(order.id)}
+                          aria-label={`انتخاب سفارش ${order.store_order_number}`}
+                        />
+                      </td>
+                      <td className="py-3.5 align-middle">
+                        <Link
+                          to={`/orders/${order.id}`}
+                          className="font-semibold text-sage hover:underline"
+                        >
+                          #{toFaDigits(order.store_order_number)}
+                        </Link>
+                        <div className="mt-0.5 text-xs leading-5 text-ink-soft">
+                          {formatDate(order.created_at)}
+                        </div>
+                      </td>
+                      <td className="py-3.5 align-middle">
+                        <div className="truncate leading-6" title={buyerName}>
+                          {buyerName}
+                        </div>
+                        <div
+                          className="mt-0.5 truncate text-xs leading-5 text-ink-soft"
+                          title={order.buyer_phone || undefined}
+                        >
+                          <bdi dir="ltr">{order.buyer_phone || '—'}</bdi>
+                        </div>
+                      </td>
+                      <td className="py-3.5 align-middle whitespace-nowrap">
+                        {sourceLabel[order.source] ?? order.source}
+                      </td>
+                      <td className="py-3.5 align-middle">
+                        {toFaDigits(orderItemCount(order))}
+                      </td>
+                      <td className="py-3.5 align-middle whitespace-nowrap">
+                        {formatMoney(order.total_price)}
+                      </td>
+                      <td className="py-3.5 align-middle">
+                        <Badge
+                          tone={
+                            order.status === 'DRAFT'
+                              ? 'warn'
+                              : order.status === 'CONFIRMED'
+                                ? 'success'
+                                : order.status === 'CANCELLED'
+                                  ? 'danger'
+                                  : 'info'
+                          }
+                        >
+                          {orderStatusLabel[order.status]}
+                        </Badge>
+                      </td>
+                      <td className="py-3.5 align-middle">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {canConfirm && order.status === 'DRAFT' ? (
+                            <Button
+                              className="px-3 py-1.5 text-xs"
+                              disabled={busyId === order.id || bulkBusy}
+                              onClick={() => confirmOne(order)}
+                            >
+                              {busyId === order.id && confirmMutation.isPending
+                                ? '…'
+                                : 'تأیید'}
+                            </Button>
+                          ) : null}
+                          <Button
+                            variant="danger"
+                            className="px-3 py-1.5 text-xs"
+                            disabled={busyId === order.id || bulkBusy}
+                            onClick={() => deleteOne(order)}
+                          >
+                            حذف
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
+              <tfoot>
+                <tr className="border-t border-line bg-mist/40 font-semibold">
+                  <td className="py-3.5" colSpan={4}>
+                    جمع فیلترشده
+                  </td>
+                  <td className="py-3.5">{toFaDigits(summary.items)}</td>
+                  <td className="py-3.5">
+                    {summary.amount === null ? '—' : formatMoney(summary.amount)}
+                  </td>
+                  <td className="py-3.5" colSpan={2}>
+                    {toFaDigits(summary.count)} سفارش
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         )}

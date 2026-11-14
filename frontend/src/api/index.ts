@@ -75,6 +75,8 @@ export const orderApi = {
       `/orders/${id}/confirm/`,
       { method: 'POST', body: {} },
     ),
+  remove: (id: number) =>
+    apiRequest<void>(`/orders/${id}/`, { method: 'DELETE' }),
 }
 
 export const productApi = {
@@ -97,7 +99,7 @@ export const filesApi = {
   upload: (organization: number, file: File) => {
     const formData = new FormData()
     formData.append('organization', String(organization))
-    formData.append('file', file)
+    formData.append('file', file, file.name)
     return apiRequest<FileUploadCsvResponse | FileUploadAiResponse>('/files/upload/', {
       method: 'POST',
       formData,

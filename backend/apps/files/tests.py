@@ -330,6 +330,20 @@ class OrderFileUploadAPITests(TestCase):
 
         self.assertEqual(Order.objects.count(), 0)
 
+    def test_csv_with_leading_blank_line_is_accepted(self):
+        self.authenticate()
+
+        content = (
+            "\n"
+            "order_number,buyer_first_name,buyer_last_name,buyer_phone,"
+            "product_name,quantity,unit_price\n"
+            "1001,Ali,Rezaei,09123456789,Laptop,1,50000000\n"
+        )
+        response = self.upload_csv(content=content)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["created_orders_count"], 1)
+
     def test_csv_with_missing_columns_is_rejected(self):
         self.authenticate()
 
@@ -394,7 +408,7 @@ class OrderFileUploadAPITests(TestCase):
 
     # PDF and image processing
 
-    @patch("apps.files.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.files.views.extract_order_data")
     @patch("apps.files.views.extract_text")
     def test_member_can_upload_pdf(
@@ -431,7 +445,7 @@ class OrderFileUploadAPITests(TestCase):
         )
         self.assertEqual(attachment.order_id, order.id)
 
-    @patch("apps.files.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.files.views.extract_order_data")
     @patch("apps.files.views.extract_text")
     def test_member_can_upload_image(
@@ -506,7 +520,7 @@ class OrderFileUploadAPITests(TestCase):
 
         self.assertEqual(Order.objects.count(), 0)
 
-    @patch("apps.files.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.files.views.extract_order_data")
     @patch("apps.files.views.extract_text")
     def test_deepseek_failure_returns_bad_gateway(
@@ -553,7 +567,7 @@ class OrderFileUploadAPITests(TestCase):
 
         self.assertEqual(Order.objects.count(), 0)
 
-    @patch("apps.files.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.files.views.extract_order_data")
     @patch("apps.files.views.extract_text")
     def test_invalid_extracted_items_do_not_create_order(

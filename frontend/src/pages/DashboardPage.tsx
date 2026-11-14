@@ -108,7 +108,7 @@ export function DashboardPage() {
                     <tr key={order.id} className="border-b border-line/60 last:border-0">
                       <td className="py-3">
                         <Link to={`/orders/${order.id}`} className="font-semibold text-sage hover:underline">
-                          #{toFaDigits(order.id)}
+                          #{toFaDigits(order.store_order_number)}
                         </Link>
                         <div className="text-xs text-ink-soft">{formatDate(order.created_at)}</div>
                       </td>

@@ -1,4 +1,5 @@
-from django.db import models
+from django.db import models, transaction
+from django.db.models import Max
 
 from apps.organizations.models import Organization
 
@@ -24,6 +25,11 @@ class Order(models.Model):
         Organization,
         on_delete=models.CASCADE,
         related_name="orders",
+    )
+    store_order_number = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Sequential order number within the store.",
     )
     source_order_number = models.CharField(
         max_length=100,
@@ -65,8 +71,33 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "store_order_number"],
+                name="orders_unique_store_order_number",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.store_order_number is None and self.organization_id:
+            with transaction.atomic():
+                Organization.objects.select_for_update().filter(
+                    pk=self.organization_id
+                ).exists()
+                last = (
+                    Order.objects.filter(organization_id=self.organization_id)
+                    .aggregate(Max("store_order_number"))
+                    .get("store_order_number__max")
+                )
+                self.store_order_number = (last or 0) + 1
+                super().save(*args, **kwargs)
+            return
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"Order #{self.id} - {self.organization.name}"
+        number = self.store_order_number or self.id
+        return f"Order #{number} - {self.organization.name}"
 
 
 class OrderItem(models.Model):

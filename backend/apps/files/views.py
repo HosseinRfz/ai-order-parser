@@ -13,8 +13,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
 
 from apps.ai_engine.services import (
+    build_orders_from_extraction,
     extract_order_data,
-    match_extracted_products,
 )
 from apps.orders.models import Order, OrderItem
 
@@ -43,6 +43,8 @@ class OrderFileUploadView(APIView):
         # CSV processing
         if extension == ".csv":
             try:
+                if hasattr(uploaded_file, "seek"):
+                    uploaded_file.seek(0)
                 csv_orders = parse_orders_csv(uploaded_file)
             except (ValueError, UnicodeDecodeError) as error:
                 return Response(
@@ -100,6 +102,7 @@ class OrderFileUploadView(APIView):
                         created_orders.append(
                             {
                                 "order_id": order.id,
+                                "store_order_number": order.store_order_number,
                                 "order_number": order.source_order_number,
                                 "status": order.status,
                                 "attachment_id": attachment.id,
@@ -143,49 +146,42 @@ class OrderFileUploadView(APIView):
             )
 
         try:
-            extracted_data = extract_order_data(raw_text)
+            extracted_payload = extract_order_data(raw_text)
 
-            if not isinstance(extracted_data, dict):
-                raise ValueError("Invalid extracted order data.")
-
-            extracted_data = match_extracted_products(
-                extracted_data,
-                organization.id,
+            file_type = (
+                OrderAttachment.FileType.PDF
+                if extension == ".pdf"
+                else OrderAttachment.FileType.IMAGE
             )
 
-            items_data = extracted_data.get("items", [])
-
-            if not isinstance(items_data, list):
-                raise ValueError("Invalid extracted items.")
-
-            prepared_items = []
-
-            for item in items_data:
-                product_name = str(item.get("product_name") or "").strip()
-
-                if not product_name:
-                    raise ValueError("Product name is missing.")
-
-                quantity = int(item.get("quantity", 1))
-
-                if quantity < 1:
-                    raise ValueError("Invalid product quantity.")
-
-                unit_price = item.get("unit_price")
-
-                if unit_price is not None:
-                    unit_price = Decimal(str(unit_price))
-
-                    if not unit_price.is_finite() or unit_price < 0:
-                        raise ValueError("Invalid product price.")
-
-                prepared_items.append(
-                    {
-                        "product_name": product_name,
-                        "quantity": quantity,
-                        "unit_price": unit_price,
-                    }
+            with transaction.atomic():
+                created = build_orders_from_extraction(
+                    organization=organization,
+                    raw_text=raw_text,
+                    extracted_payload=extracted_payload,
                 )
+
+                orders_payload = []
+                for item in created:
+                    uploaded_file.seek(0)
+                    attachment = OrderAttachment.objects.create(
+                        order=item["order"],
+                        file=uploaded_file,
+                        file_type=file_type,
+                        processing_status=(
+                            OrderAttachment.ProcessingStatus.COMPLETED
+                        ),
+                        original_filename=uploaded_file.name,
+                    )
+                    orders_payload.append(
+                        {
+                            "order_id": item["order"].id,
+                            "store_order_number": item["order"].store_order_number,
+                            "order_status": item["order"].status,
+                            "attachment_id": attachment.id,
+                            "data": item["data"],
+                        }
+                    )
 
         except ImproperlyConfigured:
             return Response(
@@ -204,63 +200,21 @@ class OrderFileUploadView(APIView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
-        with transaction.atomic():
-            order = Order.objects.create(
-                organization=organization,
-                buyer_first_name=(extracted_data.get("buyer_first_name") or ""),
-                buyer_last_name=(extracted_data.get("buyer_last_name") or ""),
-                buyer_phone=(extracted_data.get("buyer_phone") or ""),
-                postal_code=(extracted_data.get("postal_code") or ""),
-                address=extracted_data.get("address") or "",
-                status=Order.Status.DRAFT,
-                processing_status=Order.ProcessingStatus.COMPLETED,
-                raw_input=raw_text,
-                source="AI",
-            )
-
-            created_items = []
-
-            for item_data in prepared_items:
-                created_items.append(
-                    OrderItem.objects.create(
-                        order=order,
-                        **item_data,
-                    )
-                )
-
-            if any(item.unit_price is None for item in created_items):
-                order.total_price = None
-            else:
-                order.total_price = sum(
-                    (item.total_price for item in created_items),
-                    Decimal("0"),
-                )
-
-            order.save(update_fields=["total_price", "updated_at"])
-
-            uploaded_file.seek(0)
-
-            file_type = (
-                OrderAttachment.FileType.PDF
-                if extension == ".pdf"
-                else OrderAttachment.FileType.IMAGE
-            )
-
-            attachment = OrderAttachment.objects.create(
-                order=order,
-                file=uploaded_file,
-                file_type=file_type,
-                processing_status=(OrderAttachment.ProcessingStatus.COMPLETED),
-                original_filename=uploaded_file.name,
-            )
-
+        first = orders_payload[0]
         return Response(
             {
-                "message": "Order draft created successfully.",
-                "order_id": order.id,
-                "order_status": order.status,
-                "attachment_id": attachment.id,
-                "data": extracted_data,
+                "message": (
+                    "Order drafts created successfully."
+                    if len(orders_payload) > 1
+                    else "Order draft created successfully."
+                ),
+                "created_orders_count": len(orders_payload),
+                "orders": orders_payload,
+                "order_id": first["order_id"],
+                "store_order_number": first["store_order_number"],
+                "order_status": first["order_status"],
+                "attachment_id": first["attachment_id"],
+                "data": first["data"],
             },
             status=status.HTTP_201_CREATED,
         )

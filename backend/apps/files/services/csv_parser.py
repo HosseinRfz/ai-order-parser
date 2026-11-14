@@ -15,17 +15,36 @@ REQUIRED_COLUMNS = [
 
 
 def parse_orders_csv(file):
+    if hasattr(file, "seek"):
+        try:
+            file.seek(0)
+        except (OSError, ValueError):
+            pass
+
     content = file.read()
+    if isinstance(content, str):
+        content = content.encode("utf-8")
+
+    if not content or not content.strip():
+        raise ValueError("CSV file is empty.")
 
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError("CSV file must use UTF-8 encoding.")
 
-    reader = csv.DictReader(io.StringIO(text))
+    # Drop leading/trailing blank lines so a starting newline does not
+    # make DictReader treat the header row as empty.
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines:
+        raise ValueError("CSV file is empty.")
+
+    reader = csv.DictReader(io.StringIO("\n".join(lines)))
 
     if not reader.fieldnames:
         raise ValueError("CSV file is empty.")
+
+    reader.fieldnames = [(name or "").strip() for name in reader.fieldnames]
 
     missing_columns = [
         column for column in REQUIRED_COLUMNS if column not in reader.fieldnames

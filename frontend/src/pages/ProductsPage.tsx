@@ -3,7 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { productApi } from '../api'
 import { ApiError } from '../api/client'
 import { useOrg } from '../context/OrgContext'
-import { canManageCatalog, formatMoney, toFaDigits } from '../lib/format'
+import {
+  canManageCatalog,
+  formatMoney,
+  formatPriceInput,
+  parsePriceInput,
+  toFaDigits,
+} from '../lib/format'
 import {
   Badge,
   Button,
@@ -56,7 +62,7 @@ export function ProductsPage() {
         name: form.name.trim(),
         description: form.description,
         sku: form.sku,
-        price: form.price,
+        price: parsePriceInput(form.price),
         is_active: form.is_active,
       }
       if (editing) return productApi.update(editing.id, payload)
@@ -90,7 +96,7 @@ export function ProductsPage() {
       name: product.name,
       description: product.description,
       sku: product.sku,
-      price: product.price,
+      price: formatPriceInput(product.price),
       is_active: product.is_active,
     })
     setError('')
@@ -221,8 +227,11 @@ export function ProductsPage() {
             <Input
               label="قیمت (ریال)"
               value={form.price}
-              onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, price: formatPriceInput(e.target.value) }))
+              }
               required
+              inputMode="decimal"
               dir="ltr"
             />
             <label className="flex items-center gap-2 pt-7 text-sm">

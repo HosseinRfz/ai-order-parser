@@ -53,6 +53,7 @@ export type OrderItem = {
 export type Order = {
   id: number
   organization: number
+  store_order_number: number
   buyer_first_name: string
   buyer_last_name: string
   buyer_phone: string
@@ -96,9 +97,20 @@ export type ExtractedOrderData = {
   [key: string]: unknown
 }
 
+export type ExtractedCreatedOrder = {
+  order_id: number
+  store_order_number: number
+  order_status: OrderStatus
+  attachment_id?: number
+  data: ExtractedOrderData
+}
+
 export type AiExtractResponse = {
   message: string
+  created_orders_count: number
+  orders: ExtractedCreatedOrder[]
   order_id: number
+  store_order_number: number
   order_status: OrderStatus
   data: ExtractedOrderData
 }
@@ -108,6 +120,7 @@ export type FileUploadCsvResponse = {
   created_orders_count: number
   orders: Array<{
     order_id: number
+    store_order_number: number
     order_number: string
     status: OrderStatus
     attachment_id: number
@@ -116,7 +129,10 @@ export type FileUploadCsvResponse = {
 
 export type FileUploadAiResponse = {
   message: string
+  created_orders_count: number
+  orders: ExtractedCreatedOrder[]
   order_id: number
+  store_order_number: number
   order_status: OrderStatus
   attachment_id: number
   data: ExtractedOrderData

@@ -38,10 +38,10 @@ class OrderListCreateView(generics.ListCreateAPIView):
         return super().list(request, *args, **kwargs)
 
 
-class OrderDetailView(generics.RetrieveUpdateAPIView):
+class OrderDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
-    http_method_names = ["get", "patch", "head", "options"]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
         return Order.objects.filter(

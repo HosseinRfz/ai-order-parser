@@ -39,6 +39,14 @@ export function OrderDetailPage() {
     },
   })
 
+  const deleteMutation = useMutation({
+    mutationFn: () => orderApi.remove(orderId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['orders', organization?.id] })
+      navigate('/orders')
+    },
+  })
+
   if (orderQuery.isLoading) return <Spinner />
   if (orderQuery.isError || !orderQuery.data) {
     return <ErrorBanner message="سفارش پیدا نشد." />
@@ -57,7 +65,7 @@ export function OrderDetailPage() {
   return (
     <div>
       <PageHeader
-        title={`سفارش #${toFaDigits(order.id)}`}
+        title={`سفارش #${toFaDigits(order.store_order_number)}`}
         subtitle={`${sourceLabel[order.source] ?? order.source} · ${formatDate(order.created_at)}`}
         actions={
           <>
@@ -71,7 +79,7 @@ export function OrderDetailPage() {
             ) : null}
             {canConfirm ? (
               <Button
-                disabled={confirmMutation.isPending}
+                disabled={confirmMutation.isPending || deleteMutation.isPending}
                 onClick={async () => {
                   setError('')
                   try {
@@ -84,6 +92,27 @@ export function OrderDetailPage() {
                 {confirmMutation.isPending ? 'در حال تأیید…' : 'تأیید سفارش'}
               </Button>
             ) : null}
+            <Button
+              variant="danger"
+              disabled={deleteMutation.isPending}
+              onClick={async () => {
+                if (
+                  !window.confirm(
+                    `سفارش #${order.store_order_number} حذف شود؟ این کار قابل بازگشت نیست.`,
+                  )
+                ) {
+                  return
+                }
+                setError('')
+                try {
+                  await deleteMutation.mutateAsync()
+                } catch (err) {
+                  setError(err instanceof ApiError ? err.message : 'حذف سفارش ناموفق بود.')
+                }
+              }}
+            >
+              {deleteMutation.isPending ? 'در حال حذف…' : 'حذف سفارش'}
+            </Button>
           </>
         }
       />

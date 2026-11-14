@@ -19,8 +19,8 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="border-b border-line/70 bg-ink text-white lg:border-b-0 lg:border-l lg:border-line/10">
-        <div className="flex h-full flex-col px-5 py-6">
+      <aside className="border-b border-line/70 bg-ink text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-l lg:border-line/10">
+        <div className="flex min-h-full flex-col px-5 py-6 lg:h-full">
           <div className="mb-8">
             <div className="flex items-center gap-3">
               <div className="grid h-10 w-10 place-items-center rounded-xl bg-sage text-sm font-extrabold">

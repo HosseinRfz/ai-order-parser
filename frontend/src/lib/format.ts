@@ -15,6 +15,34 @@ export function formatMoney(value: string | number | null | undefined) {
   return `${formatted} ریال`
 }
 
+const faToEn: Record<string, string> = Object.fromEntries(
+  [...faDigits].map((d, i) => [d, String(i)]),
+)
+
+/** Keep digits (and one decimal point); strip grouping separators. */
+export function parsePriceInput(value: string): string {
+  const normalized = value.replace(/[۰-۹]/g, (d) => faToEn[d] ?? d)
+  let raw = ''
+  let seenDot = false
+  for (const ch of normalized) {
+    if (ch >= '0' && ch <= '9') raw += ch
+    else if (ch === '.' && !seenDot) {
+      raw += '.'
+      seenDot = true
+    }
+  }
+  return raw
+}
+
+/** Group integer digits by thousands for price inputs. */
+export function formatPriceInput(value: string): string {
+  const raw = parsePriceInput(value)
+  if (!raw) return ''
+  const [intPart, decPart] = raw.split('.')
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return decPart !== undefined ? `${grouped}.${decPart}` : grouped
+}
+
 export function formatDate(value: string) {
   try {
     return new Intl.DateTimeFormat('fa-IR', {

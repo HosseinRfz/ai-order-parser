@@ -65,6 +65,20 @@ def restore_orders_from_store_tables(apps, schema_editor):
             editor.execute(f'DROP TABLE IF EXISTS "{item_table}" CASCADE')
             editor.execute(f'DROP TABLE IF EXISTS "{order_table}" CASCADE')
 
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            for table in ("orders_order", "orders_orderitem"):
+                cursor.execute(
+                    f"""
+                    SELECT setval(
+                        pg_get_serial_sequence(%s, 'id'),
+                        COALESCE((SELECT MAX(id) FROM {table}), 1),
+                        true
+                    )
+                    """,
+                    [table],
+                )
+
 
 class Migration(migrations.Migration):
 

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { aiApi, filesApi } from '../api'
@@ -8,25 +8,72 @@ import { formatMoney, toFaDigits } from '../lib/format'
 import { Button, ErrorBanner, PageHeader, Panel, Textarea } from '../components/ui'
 import type {
   AiExtractResponse,
+  ExtractedCreatedOrder,
   ExtractedOrderData,
   FileUploadAiResponse,
   FileUploadCsvResponse,
 } from '../types'
 
+const ACCEPTED_EXTENSIONS = ['.csv', '.pdf', '.jpg', '.jpeg', '.png', '.tif', '.tiff', '.bmp']
+
+function isAcceptedFile(file: File) {
+  const name = file.name.toLowerCase()
+  return ACCEPTED_EXTENSIONS.some((ext) => name.endsWith(ext))
+}
+
 export function IntakePage() {
   const { organization } = useOrg()
   const queryClient = useQueryClient()
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<'file' | 'text'>('file')
   const [rawText, setRawText] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [dragging, setDragging] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [csvResult, setCsvResult] = useState<FileUploadCsvResponse | null>(null)
   const [aiResult, setAiResult] = useState<{
-    orderId: number
     message: string
-    data: ExtractedOrderData
+    orders: ExtractedCreatedOrder[]
   } | null>(null)
+
+  function pickFile(next: File | null) {
+    if (!next) {
+      setFile(null)
+      return
+    }
+    if (!isAcceptedFile(next)) {
+      setError('فرمت فایل مجاز نیست. CSV، PDF یا تصویر انتخاب کنید.')
+      return
+    }
+    if (next.size === 0) {
+      setError('فایل خالی است. فایل CSV معتبر را دوباره انتخاب کنید.')
+      setFile(null)
+      return
+    }
+    setError('')
+    setFile(next)
+  }
+
+  function onDragOver(e: DragEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!dragging) setDragging(true)
+  }
+
+  function onDragLeave(e: DragEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragging(false)
+  }
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragging(false)
+    const dropped = e.dataTransfer.files?.[0] ?? null
+    pickFile(dropped)
+  }
 
   if (!organization) {
     return <ErrorBanner message="ابتدا یک فروشگاه بسازید یا انتخاب کنید." />
@@ -40,6 +87,10 @@ export function IntakePage() {
       setError('یک فایل انتخاب کنید.')
       return
     }
+    if (file.size === 0) {
+      setError('فایل خالی است. فایل CSV معتبر را دوباره انتخاب کنید.')
+      return
+    }
     setBusy(true)
     setError('')
     setCsvResult(null)
@@ -47,11 +98,24 @@ export function IntakePage() {
     try {
       const result = await filesApi.upload(orgId, file)
       await queryClient.invalidateQueries({ queryKey: ['orders', orgId] })
-      if ('created_orders_count' in result) {
-        setCsvResult(result)
+      if ('orders' in result && result.orders.length && 'order_number' in result.orders[0]) {
+        setCsvResult(result as FileUploadCsvResponse)
       } else {
         const ai = result as FileUploadAiResponse
-        setAiResult({ orderId: ai.order_id, message: ai.message, data: ai.data })
+        setAiResult({
+          message: ai.message,
+          orders: ai.orders?.length
+            ? ai.orders
+            : [
+                {
+                  order_id: ai.order_id,
+                  store_order_number: ai.store_order_number,
+                  order_status: ai.order_status,
+                  attachment_id: ai.attachment_id,
+                  data: ai.data,
+                },
+              ],
+        })
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'آپلود ناموفق بود.')
@@ -77,9 +141,17 @@ export function IntakePage() {
       })
       await queryClient.invalidateQueries({ queryKey: ['orders', orgId] })
       setAiResult({
-        orderId: result.order_id,
         message: result.message,
-        data: result.data,
+        orders: result.orders?.length
+          ? result.orders
+          : [
+              {
+                order_id: result.order_id,
+                store_order_number: result.store_order_number,
+                order_status: result.order_status,
+                data: result.data,
+              },
+            ],
       })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'استخراج ناموفق بود.')
@@ -92,7 +164,7 @@ export function IntakePage() {
     <div>
       <PageHeader
         title="ورود هوشمند"
-        subtitle="CSV، تصویر، PDF یا متن آزاد را به پیش‌نویس سفارش تبدیل کنید"
+        subtitle="CSV، تصویر، PDF یا متن آزاد — یک یا چند سفارش در هر ورودی"
       />
 
       <div className="mb-4 flex gap-2">
@@ -115,26 +187,51 @@ export function IntakePage() {
           {tab === 'file' ? (
             <form onSubmit={onUpload} className="space-y-4">
               <p className="text-sm leading-7 text-ink-soft">
-                فرمت‌های مجاز: CSV، PDF، JPG، PNG، TIFF، BMP (حداکثر ۱۰ مگابایت). برای CSV از
-                ستون‌های{' '}
+                فرمت‌های مجاز: CSV، PDF، JPG، PNG، TIFF، BMP (حداکثر ۱۰ مگابایت). اگر فایل چند
+                سفارش داشته باشد، به‌صورت جداگانه ساخته می‌شوند. برای CSV از ستون‌های{' '}
                 <code className="rounded bg-mist px-1 text-xs" dir="ltr">
                   order_number, buyer_*, product_name, quantity, unit_price
                 </code>{' '}
                 استفاده کنید.
               </p>
               {error ? <ErrorBanner message={error} /> : null}
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-sage/40 bg-mist/50 px-6 py-10 text-center transition hover:bg-mist">
-                <span className="text-sm font-semibold text-sage">انتخاب یا رها کردن فایل</span>
-                <span className="text-xs text-ink-soft">
-                  {file ? file.name : 'هنوز فایلی انتخاب نشده'}
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    fileInputRef.current?.click()
+                  }
+                }}
+                onDragEnter={onDragOver}
+                onDragOver={onDragOver}
+                onDragLeave={onDragLeave}
+                onDrop={onDrop}
+                className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-6 py-12 text-center transition ${
+                  dragging
+                    ? 'border-sage bg-sage/10 ring-4 ring-sage/15'
+                    : 'border-sage/40 bg-mist/50 hover:bg-mist'
+                }`}
+              >
+                <span className="text-sm font-semibold text-sage">
+                  {dragging ? 'فایل را اینجا رها کنید' : 'فایل را بکشید و اینجا رها کنید'}
+                </span>
+                <span className="text-xs text-ink-soft">یا برای انتخاب از دستگاه کلیک کنید</span>
+                <span className="mt-1 text-xs font-medium text-ink" dir="ltr">
+                  {file
+                    ? `${file.name} · ${(file.size / 1024).toFixed(1)} KB`
+                    : 'هنوز فایلی انتخاب نشده'}
                 </span>
                 <input
+                  ref={fileInputRef}
                   type="file"
                   className="hidden"
                   accept=".csv,.pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
                 />
-              </label>
+              </div>
               <Button type="submit" disabled={busy || !file} className="w-full">
                 {busy ? 'در حال پردازش…' : 'آپلود و ساخت پیش‌نویس'}
               </Button>
@@ -142,7 +239,8 @@ export function IntakePage() {
           ) : (
             <form onSubmit={onExtract} className="space-y-4">
               <p className="text-sm leading-7 text-ink-soft">
-                متن پیام مشتری، فاکتور یا سفارش را بچسبانید. مدل DeepSeek اطلاعات را استخراج می‌کند.
+                متن یک یا چند سفارش، فاکتور یا پیام مشتری را بچسبانید. اگر چند سفارش تشخیص داده
+                شود، برای هرکدام پیش‌نویس جدا ساخته می‌شود.
               </p>
               {error ? <ErrorBanner message={error} /> : null}
               <Textarea
@@ -150,7 +248,7 @@ export function IntakePage() {
                 rows={12}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
-                placeholder={`مثلاً:\nسلام، علی رضایی هستم ۰۹۱۲۳۴۵۶۷۸۹\nیک لپ‌تاپ و دو ماوس می‌خوام\nآدرس: شیراز، خیابان …`}
+                placeholder={`سفارش ۱: علی رضایی ۰۹۱۲… یک لپ‌تاپ\nسفارش ۲: سارا احمدی ۰۹۱۳… دو ماوس`}
               />
               <Button type="submit" disabled={busy} className="w-full">
                 {busy ? 'در حال استخراج…' : 'استخراج با AI'}
@@ -163,7 +261,7 @@ export function IntakePage() {
           <h2 className="mb-4 text-lg font-bold">نتیجه</h2>
           {!csvResult && !aiResult ? (
             <p className="text-sm leading-7 text-ink-soft">
-              پس از پردازش، خلاصه سفارش استخراج‌شده اینجا نمایش داده می‌شود.
+              پس از پردازش، خلاصه سفارش‌های استخراج‌شده اینجا نمایش داده می‌شود.
             </p>
           ) : null}
 
@@ -180,7 +278,8 @@ export function IntakePage() {
                     className="flex items-center justify-between rounded-xl bg-mist px-3 py-3 text-sm"
                   >
                     <span>
-                      شماره منبع {toFaDigits(o.order_number)} → سفارش #{toFaDigits(o.order_id)}
+                      شماره منبع {toFaDigits(o.order_number)} → سفارش #
+                      {toFaDigits(o.store_order_number)}
                     </span>
                     <Link to={`/orders/${o.order_id}`} className="font-semibold text-sage">
                       مشاهده
@@ -192,14 +291,24 @@ export function IntakePage() {
           ) : null}
 
           {aiResult ? (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-5">
+              <div>
                 <p className="text-sm font-semibold text-sage">{aiResult.message}</p>
-                <Link to={`/orders/${aiResult.orderId}`}>
-                  <Button variant="secondary">باز کردن سفارش #{toFaDigits(aiResult.orderId)}</Button>
-                </Link>
+                <p className="mt-1 text-sm text-ink-soft">
+                  تعداد سفارش ساخته‌شده: {toFaDigits(aiResult.orders.length)}
+                </p>
               </div>
-              <ExtractPreview data={aiResult.data} />
+              {aiResult.orders.map((order) => (
+                <div key={order.order_id} className="space-y-3 rounded-2xl border border-line p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong>سفارش #{toFaDigits(order.store_order_number)}</strong>
+                    <Link to={`/orders/${order.order_id}`}>
+                      <Button variant="secondary">مشاهده</Button>
+                    </Link>
+                  </div>
+                  <ExtractPreview data={order.data} />
+                </div>
+              ))}
             </div>
           ) : null}
         </Panel>

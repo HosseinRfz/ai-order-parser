@@ -21,6 +21,17 @@ class OrganizationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 
+    def to_internal_value(self, data):
+        if hasattr(data, "copy"):
+            data = data.copy()
+            website = data.get("website")
+            if isinstance(website, str):
+                website = website.strip()
+                if website and "://" not in website:
+                    website = f"https://{website}"
+                data["website"] = website
+        return super().to_internal_value(data)
+
 
 class MembershipSerializer(serializers.ModelSerializer):
     organization_name = serializers.CharField(

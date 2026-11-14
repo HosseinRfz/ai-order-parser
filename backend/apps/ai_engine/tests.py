@@ -98,7 +98,7 @@ class OrderExtractionAPITests(APITestCase):
             "apps.ai_engine.views.extract_order_data",
             return_value=self.extracted_data.copy(),
         ), patch(
-            "apps.ai_engine.views.match_extracted_products",
+            "apps.ai_engine.services.match_extracted_products",
             side_effect=lambda data, organization_id: data,
         ):
             response = self.post_valid_request()
@@ -181,7 +181,7 @@ class OrderExtractionAPITests(APITestCase):
 
     # Successful extraction tests
 
-    @patch("apps.ai_engine.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.ai_engine.views.extract_order_data")
     def test_extraction_creates_draft_order(self, mock_extract, mock_match):
         self.authenticate(self.owner)
@@ -210,7 +210,7 @@ class OrderExtractionAPITests(APITestCase):
             self.organization.id,
         )
 
-    @patch("apps.ai_engine.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.ai_engine.views.extract_order_data")
     def test_extracted_buyer_information_is_saved(
         self,
@@ -232,7 +232,7 @@ class OrderExtractionAPITests(APITestCase):
         self.assertEqual(order.postal_code, "1234567890")
         self.assertEqual(order.address, "Tehran")
 
-    @patch("apps.ai_engine.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.ai_engine.views.extract_order_data")
     def test_extracted_items_and_total_are_saved(
         self,
@@ -255,7 +255,7 @@ class OrderExtractionAPITests(APITestCase):
         self.assertEqual(item.total_price, Decimal("200000"))
         self.assertEqual(order.total_price, Decimal("200000"))
 
-    @patch("apps.ai_engine.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.ai_engine.views.extract_order_data")
     def test_missing_item_price_results_in_null_order_total(
         self,
@@ -285,6 +285,63 @@ class OrderExtractionAPITests(APITestCase):
         order = Order.objects.get(id=response.data["order_id"])
         self.assertIsNone(order.total_price)
 
+    @patch("apps.ai_engine.services.match_extracted_products")
+    @patch("apps.ai_engine.views.extract_order_data")
+    def test_extraction_creates_multiple_draft_orders(
+        self,
+        mock_extract,
+        mock_match,
+    ):
+        self.authenticate(self.owner)
+
+        mock_extract.return_value = {
+            "orders": [
+                {
+                    "buyer_first_name": "Ali",
+                    "buyer_last_name": "Rezaei",
+                    "buyer_phone": "09123456789",
+                    "postal_code": "",
+                    "address": "Tehran",
+                    "items": [
+                        {
+                            "product_name": "Shirt",
+                            "quantity": 1,
+                            "unit_price": "100000",
+                        }
+                    ],
+                },
+                {
+                    "buyer_first_name": "Sara",
+                    "buyer_last_name": "Ahmadi",
+                    "buyer_phone": "09111111111",
+                    "postal_code": "",
+                    "address": "Shiraz",
+                    "items": [
+                        {
+                            "product_name": "Hat",
+                            "quantity": 2,
+                            "unit_price": "50000",
+                        }
+                    ],
+                },
+            ]
+        }
+        mock_match.side_effect = lambda data, organization_id: data
+
+        response = self.post_valid_request()
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["created_orders_count"], 2)
+        self.assertEqual(len(response.data["orders"]), 2)
+        self.assertEqual(
+            Order.objects.filter(organization=self.organization).count(),
+            2,
+        )
+        self.assertEqual(
+            response.data["order_id"],
+            response.data["orders"][0]["order_id"],
+        )
+
     # Extracted data validation tests
 
     def assert_extraction_fails(self, extracted_data):
@@ -294,7 +351,7 @@ class OrderExtractionAPITests(APITestCase):
             "apps.ai_engine.views.extract_order_data",
             return_value=extracted_data,
         ), patch(
-            "apps.ai_engine.views.match_extracted_products",
+            "apps.ai_engine.services.match_extracted_products",
             side_effect=lambda data, organization_id: data,
         ):
             response = self.post_valid_request()
@@ -420,7 +477,7 @@ class OrderExtractionAPITests(APITestCase):
         )
         self.assertEqual(Order.objects.count(), 0)
 
-    @patch("apps.ai_engine.views.match_extracted_products")
+    @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.ai_engine.views.extract_order_data")
     def test_product_matching_failure_does_not_create_order(
         self,

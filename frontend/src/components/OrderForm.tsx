@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Order, OrderFormValues } from '../types'
+import { formatPriceInput, parsePriceInput } from '../lib/format'
 import { Button, Input, Textarea } from './ui'
 
 type Props = {
@@ -24,7 +25,7 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
       ? initial.items.map((i) => ({
           product_name: i.product_name,
           quantity: i.quantity,
-          unit_price: i.unit_price ?? '',
+          unit_price: formatPriceInput(i.unit_price ?? ''),
         }))
       : [{ product_name: '', quantity: 1, unit_price: '' }],
   )
@@ -40,11 +41,14 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
     setError('')
     const cleanItems = items
       .filter((i) => i.product_name.trim())
-      .map((i) => ({
-        product_name: i.product_name.trim(),
-        quantity: Number(i.quantity) || 1,
-        unit_price: i.unit_price === '' ? null : i.unit_price,
-      }))
+      .map((i) => {
+        const price = parsePriceInput(i.unit_price)
+        return {
+          product_name: i.product_name.trim(),
+          quantity: Number(i.quantity) || 1,
+          unit_price: price === '' ? null : price,
+        }
+      })
 
     if (!cleanItems.length) {
       setError('حداقل یک قلم کالا لازم است.')
@@ -142,7 +146,10 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
             <Input
               label="قیمت واحد (ریال)"
               value={item.unit_price}
-              onChange={(e) => updateItem(index, { unit_price: e.target.value })}
+              onChange={(e) =>
+                updateItem(index, { unit_price: formatPriceInput(e.target.value) })
+              }
+              inputMode="decimal"
               dir="ltr"
             />
             <div className="flex items-end">
