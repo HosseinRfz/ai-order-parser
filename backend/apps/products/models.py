@@ -23,8 +23,6 @@ class Product(models.Model):
         decimal_places=2,
     )
 
-    currency = models.CharField(max_length=10, default="IRR")
-
     is_active = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)

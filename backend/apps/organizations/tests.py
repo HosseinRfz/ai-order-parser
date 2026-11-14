@@ -190,7 +190,7 @@ class OrganizationAndMembershipTests(APITestCase):
         response = self.client.post(
             self.add_member_url,
             {
-                "user": new_user.id,
+                "username": new_user.username,
                 "organization": self.organization.id,
                 "role": Membership.Role.STAFF,
             },
@@ -216,7 +216,7 @@ class OrganizationAndMembershipTests(APITestCase):
         response = self.client.post(
             self.add_member_url,
             {
-                "user": new_user.id,
+                "username": new_user.username,
                 "organization": self.organization.id,
                 "role": Membership.Role.STAFF,
             },
@@ -224,6 +224,32 @@ class OrganizationAndMembershipTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_owner_can_add_admin_member(self):
+        new_user = User.objects.create_user(
+            username="storeadmin",
+            password="StrongPass123!",
+        )
+        self.authenticate(self.owner)
+
+        response = self.client.post(
+            self.add_member_url,
+            {
+                "username": new_user.username,
+                "organization": self.organization.id,
+                "role": Membership.Role.ADMIN,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(
+            Membership.objects.filter(
+                user=new_user,
+                organization=self.organization,
+                role=Membership.Role.ADMIN,
+            ).exists()
+        )
 
     def test_admin_cannot_add_another_admin(self):
         new_user = User.objects.create_user(
@@ -235,7 +261,7 @@ class OrganizationAndMembershipTests(APITestCase):
         response = self.client.post(
             self.add_member_url,
             {
-                "user": new_user.id,
+                "username": new_user.username,
                 "organization": self.organization.id,
                 "role": Membership.Role.ADMIN,
             },
@@ -254,7 +280,7 @@ class OrganizationAndMembershipTests(APITestCase):
         response = self.client.post(
             self.add_member_url,
             {
-                "user": new_user.id,
+                "username": new_user.username,
                 "organization": self.organization.id,
                 "role": Membership.Role.OWNER,
             },
@@ -269,7 +295,7 @@ class OrganizationAndMembershipTests(APITestCase):
         response = self.client.post(
             self.add_member_url,
             {
-                "user": self.staff.id,
+                "username": self.staff.username,
                 "organization": self.organization.id,
                 "role": Membership.Role.STAFF,
             },
@@ -288,7 +314,7 @@ class OrganizationAndMembershipTests(APITestCase):
         response = self.client.post(
             self.add_member_url,
             {
-                "user": new_user.id,
+                "username": new_user.username,
                 "organization": self.organization.id,
                 "role": Membership.Role.STAFF,
             },
@@ -344,7 +370,9 @@ class OrganizationAndMembershipTests(APITestCase):
             f"{self.memberships_url}{self.admin_membership.id}/remove/"
         )
 
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        # Staff are outside the admin-scoped queryset → 404, not an existence leak
+        # across organizations they do not administer.
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     # Membership role update tests
 

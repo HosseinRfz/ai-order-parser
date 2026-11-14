@@ -1,9 +1,5 @@
 from django.db import models
 
-# Create your models here.
-
-from django.db import models
-
 from apps.organizations.models import Organization
 
 
@@ -49,8 +45,6 @@ class Order(models.Model):
         blank=True,
         default=None,
     )
-
-    currency = models.CharField(max_length=10, default="IRR")
 
     status = models.CharField(
         max_length=20,

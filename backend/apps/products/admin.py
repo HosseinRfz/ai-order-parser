@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 
 from .models import Product
@@ -12,7 +11,6 @@ class ProductAdmin(admin.ModelAdmin):
         "organization",
         "sku",
         "price",
-        "currency",
         "is_active",
         "created_at",
     )
@@ -20,7 +18,6 @@ class ProductAdmin(admin.ModelAdmin):
     list_filter = (
         "organization",
         "is_active",
-        "currency",
     )
 
     search_fields = (

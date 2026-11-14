@@ -42,7 +42,6 @@ Return only a JSON object with these fields:
     "buyer_phone": null,
     "postal_code": null,
     "address": null,
-    "currency": null,
     "items": [
         {
             "product_name": "",

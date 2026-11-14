@@ -3,6 +3,8 @@ from decimal import Decimal
 from django.db import transaction
 from rest_framework import serializers
 
+from apps.organizations.scoping import organizations_for_user
+
 from .models import Order, OrderItem
 
 
@@ -33,7 +35,6 @@ class OrderSerializer(serializers.ModelSerializer):
             "postal_code",
             "address",
             "total_price",
-            "currency",
             "status",
             "processing_status",
             "raw_input",
@@ -51,17 +52,23 @@ class OrderSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request and getattr(request.user, "is_authenticated", False):
+            self.fields["organization"].queryset = organizations_for_user(request.user)
+
     def validate_organization(self, organization):
         user = self.context["request"].user
 
         if not organization.memberships.filter(user=user).exists():
             raise serializers.ValidationError(
-                "You are not a member of this organization."
+                "You are not a member of this store."
             )
 
         if self.instance and organization != self.instance.organization:
             raise serializers.ValidationError(
-                "Changing an order's organization is not allowed."
+                "Changing an order's store is not allowed."
             )
 
         return organization

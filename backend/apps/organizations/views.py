@@ -1,6 +1,6 @@
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated
 
 from .models import Organization, Membership
 from .serializers import (
@@ -14,6 +14,11 @@ from .permissions import (
     IsOrganizationAdmin,
     IsOrganizationOwner,
 )
+from .scoping import (
+    admin_organizations_for_user,
+    owned_organizations_for_user,
+    organizations_for_user,
+)
 
 
 class OrganizationListCreateView(generics.ListCreateAPIView):
@@ -21,9 +26,7 @@ class OrganizationListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Organization.objects.filter(
-            memberships__user=self.request.user
-        ).distinct()
+        return organizations_for_user(self.request.user)
 
     def perform_create(self, serializer):
         organization = serializer.save()
@@ -39,9 +42,7 @@ class OrganizationDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = OrganizationSerializer
 
     def get_queryset(self):
-        return Organization.objects.filter(
-            memberships__user=self.request.user
-        ).distinct()
+        return organizations_for_user(self.request.user)
 
     def get_permissions(self):
         if self.request.method == "DELETE":
@@ -84,10 +85,16 @@ class MembershipListView(generics.ListAPIView):
         organization_id = self.request.query_params.get("organization")
 
         if organization_id:
-            return Membership.objects.filter(
-                organization_id=organization_id
-            ).select_related("organization", "user")
+            return (
+                Membership.objects.filter(
+                    organization_id=organization_id,
+                    organization__in=admin_organizations_for_user(self.request.user),
+                )
+                .select_related("organization", "user")
+                .distinct()
+            )
 
+        # Without organization filter: only the caller's own membership rows.
         return Membership.objects.filter(user=self.request.user).select_related(
             "organization"
         )
@@ -102,17 +109,19 @@ class MembershipCreateView(generics.CreateAPIView):
 
 
 class MembershipDeleteView(generics.DestroyAPIView):
-    def get_queryset(self):
-        return (
-            Membership.objects.filter(organization__memberships__user=self.request.user)
-            .select_related("organization")
-            .distinct()
-        )
-
     permission_classes = [
         IsAuthenticated,
         IsOrganizationAdmin,
     ]
+
+    def get_queryset(self):
+        return (
+            Membership.objects.filter(
+                organization__in=admin_organizations_for_user(self.request.user),
+            )
+            .select_related("organization")
+            .distinct()
+        )
 
     def perform_destroy(self, instance):
         current_membership = instance.organization.memberships.filter(
@@ -120,7 +129,7 @@ class MembershipDeleteView(generics.DestroyAPIView):
         ).first()
 
         if instance.role == Membership.Role.OWNER:
-            raise PermissionDenied("The organization owner cannot be removed.")
+            raise PermissionDenied("The store owner cannot be removed.")
 
         if (
             current_membership.role == Membership.Role.ADMIN
@@ -144,8 +153,7 @@ class MembershipUpdateView(generics.UpdateAPIView):
     def get_queryset(self):
         return (
             Membership.objects.filter(
-                organization__memberships__user=self.request.user,
-                organization__memberships__role=Membership.Role.OWNER,
+                organization__in=owned_organizations_for_user(self.request.user),
             )
             .select_related("organization")
             .distinct()

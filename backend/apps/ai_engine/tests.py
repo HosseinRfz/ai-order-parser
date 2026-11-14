@@ -59,7 +59,6 @@ class OrderExtractionAPITests(APITestCase):
             "buyer_phone": "09123456789",
             "postal_code": "1234567890",
             "address": "Tehran",
-            "currency": "IRR",
             "items": [
                 {
                     "product_name": "Shirt",
@@ -285,28 +284,6 @@ class OrderExtractionAPITests(APITestCase):
 
         order = Order.objects.get(id=response.data["order_id"])
         self.assertIsNone(order.total_price)
-
-    @patch("apps.ai_engine.views.match_extracted_products")
-    @patch("apps.ai_engine.views.extract_order_data")
-    def test_missing_currency_defaults_to_irr(
-        self,
-        mock_extract,
-        mock_match,
-    ):
-        self.authenticate(self.owner)
-
-        data = {
-            **self.extracted_data,
-            "currency": None,
-        }
-
-        mock_extract.return_value = data
-        mock_match.side_effect = lambda extracted, organization_id: extracted
-
-        response = self.post_valid_request()
-
-        order = Order.objects.get(id=response.data["order_id"])
-        self.assertEqual(order.currency, "IRR")
 
     # Extracted data validation tests
 

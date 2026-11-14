@@ -71,7 +71,6 @@ class OrderAPITests(APITestCase):
             buyer_phone="09123456789",
             postal_code="1234567890",
             address="Tehran",
-            currency="IRR",
             status=Order.Status.DRAFT,
         )
 
@@ -101,7 +100,6 @@ class OrderAPITests(APITestCase):
             "buyer_phone": "09111111111",
             "postal_code": "1111111111",
             "address": "Shiraz",
-            "currency": "IRR",
             "items": [
                 {
                     "product_name": "Phone",
@@ -121,7 +119,10 @@ class OrderAPITests(APITestCase):
     def test_member_can_list_organization_orders(self):
         self.authenticate(self.staff)
 
-        response = self.client.get(self.orders_url)
+        response = self.client.get(
+            self.orders_url,
+            {"organization": self.organization.id},
+        )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)
@@ -130,7 +131,10 @@ class OrderAPITests(APITestCase):
     def test_user_cannot_see_other_organization_orders(self):
         self.authenticate(self.owner)
 
-        response = self.client.get(self.orders_url)
+        response = self.client.get(
+            self.orders_url,
+            {"organization": self.organization.id},
+        )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
@@ -138,8 +142,18 @@ class OrderAPITests(APITestCase):
         self.assertIn(self.order.id, order_ids)
         self.assertNotIn(self.foreign_order.id, order_ids)
 
-    def test_unauthenticated_user_cannot_list_orders(self):
+    def test_list_orders_requires_organization_query(self):
+        self.authenticate(self.staff)
+
         response = self.client.get(self.orders_url)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_unauthenticated_user_cannot_list_orders(self):
+        response = self.client.get(
+            self.orders_url,
+            {"organization": self.organization.id},
+        )
 
         self.assertEqual(
             response.status_code,

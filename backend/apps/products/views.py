@@ -1,4 +1,5 @@
 from rest_framework import generics
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from .models import Product
@@ -8,6 +9,7 @@ from apps.organizations.permissions import (
     IsOrganizationMember,
     IsOrganizationAdmin,
 )
+from apps.organizations.scoping import organizations_for_user
 
 
 class ProductListCreateView(generics.ListCreateAPIView):
@@ -28,9 +30,22 @@ class ProductListCreateView(generics.ListCreateAPIView):
         return [permission() for permission in permission_classes]
 
     def get_queryset(self):
-        return Product.objects.filter(
-            organization__memberships__user=self.request.user
+        qs = Product.objects.filter(
+            organization__in=organizations_for_user(self.request.user),
         ).distinct()
+
+        organization_id = self.request.query_params.get("organization")
+        if organization_id:
+            qs = qs.filter(organization_id=organization_id)
+
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        if not request.query_params.get("organization"):
+            raise ValidationError(
+                {"organization": "This query parameter is required."}
+            )
+        return super().list(request, *args, **kwargs)
 
 
 class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -38,7 +53,7 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Product.objects.filter(
-            organization__memberships__user=self.request.user
+            organization__in=organizations_for_user(self.request.user),
         ).distinct()
 
     def get_permissions(self):

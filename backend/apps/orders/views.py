@@ -8,6 +8,7 @@ from .models import Order
 from .serializers import OrderSerializer
 from apps.organizations.permissions import IsOrganizationMember
 from apps.organizations.permissions import IsOrganizationAdmin
+from apps.organizations.scoping import organizations_for_user
 
 
 class OrderListCreateView(generics.ListCreateAPIView):
@@ -19,9 +20,22 @@ class OrderListCreateView(generics.ListCreateAPIView):
     ]
 
     def get_queryset(self):
-        return Order.objects.filter(
-            organization__memberships__user=self.request.user
+        qs = Order.objects.filter(
+            organization__in=organizations_for_user(self.request.user),
         ).distinct()
+
+        organization_id = self.request.query_params.get("organization")
+        if organization_id:
+            qs = qs.filter(organization_id=organization_id)
+
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        if not request.query_params.get("organization"):
+            raise ValidationError(
+                {"organization": "This query parameter is required."}
+            )
+        return super().list(request, *args, **kwargs)
 
 
 class OrderDetailView(generics.RetrieveUpdateAPIView):
@@ -31,13 +45,11 @@ class OrderDetailView(generics.RetrieveUpdateAPIView):
 
     def get_queryset(self):
         return Order.objects.filter(
-            organization__memberships__user=self.request.user
+            organization__in=organizations_for_user(self.request.user),
         ).distinct()
 
     def perform_update(self, serializer):
         if serializer.instance.status != Order.Status.DRAFT:
-            from rest_framework.exceptions import ValidationError
-
             raise ValidationError("Only draft orders can be edited.")
 
         serializer.save()
@@ -49,7 +61,7 @@ class OrderConfirmView(APIView):
     def post(self, request, pk):
         order = generics.get_object_or_404(
             Order.objects.filter(
-                organization__memberships__user=request.user
+                organization__in=organizations_for_user(request.user),
             ).distinct(),
             pk=pk,
         )

@@ -44,7 +44,6 @@ def find_matching_products(
             "product_name": product.name,
             "sku": product.sku,
             "price": str(product.price),
-            "currency": product.currency,
             "similarity": similarity,
         })
 

@@ -212,7 +212,6 @@ class OrderFileUploadView(APIView):
                 buyer_phone=(extracted_data.get("buyer_phone") or ""),
                 postal_code=(extracted_data.get("postal_code") or ""),
                 address=extracted_data.get("address") or "",
-                currency=extracted_data.get("currency") or "IRR",
                 status=Order.Status.DRAFT,
                 processing_status=Order.ProcessingStatus.COMPLETED,
                 raw_input=raw_text,

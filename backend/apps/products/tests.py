@@ -63,7 +63,6 @@ class ProductAPITests(APITestCase):
             description="Test description",
             sku="TEST-001",
             price=Decimal("150000.00"),
-            currency="IRR",
             is_active=True,
         )
 
@@ -72,7 +71,6 @@ class ProductAPITests(APITestCase):
             name="Other Product",
             sku="OTHER-001",
             price=Decimal("200000.00"),
-            currency="IRR",
         )
 
         self.products_url = "/api/v1/products/"
@@ -88,7 +86,10 @@ class ProductAPITests(APITestCase):
     def test_member_can_list_organization_products(self):
         self.authenticate(self.staff)
 
-        response = self.client.get(self.products_url)
+        response = self.client.get(
+            self.products_url,
+            {"organization": self.organization.id},
+        )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)
@@ -97,7 +98,10 @@ class ProductAPITests(APITestCase):
     def test_user_cannot_see_other_organization_products(self):
         self.authenticate(self.owner)
 
-        response = self.client.get(self.products_url)
+        response = self.client.get(
+            self.products_url,
+            {"organization": self.organization.id},
+        )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
@@ -105,8 +109,18 @@ class ProductAPITests(APITestCase):
         self.assertIn(self.product.id, product_ids)
         self.assertNotIn(self.other_product.id, product_ids)
 
-    def test_unauthenticated_user_cannot_list_products(self):
+    def test_list_products_requires_organization_query(self):
+        self.authenticate(self.staff)
+
         response = self.client.get(self.products_url)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_unauthenticated_user_cannot_list_products(self):
+        response = self.client.get(
+            self.products_url,
+            {"organization": self.organization.id},
+        )
 
         self.assertEqual(
             response.status_code,
@@ -126,7 +140,6 @@ class ProductAPITests(APITestCase):
                 "description": "New description",
                 "sku": "NEW-001",
                 "price": "250000.00",
-                "currency": "IRR",
                 "is_active": True,
             },
             format="json",

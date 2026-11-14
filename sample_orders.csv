@@ -1,0 +1,4 @@
+order_number,buyer_first_name,buyer_last_name,buyer_phone,product_name,quantity,unit_price
+1001,Ali,Rezaei,09123456789,Laptop,1,50000000
+1001,Ali,Rezaei,09123456789,Mouse,2,500000
+1002,Reza,Ahmadi,09351234567,Monitor,1,12000000

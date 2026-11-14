@@ -62,7 +62,6 @@ class OrderFileUploadAPITests(TestCase):
             "buyer_phone": "09123456789",
             "postal_code": "1234567890",
             "address": "Tehran",
-            "currency": "IRR",
             "items": [
                 {
                     "product_name": "Laptop",
