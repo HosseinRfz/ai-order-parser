@@ -267,7 +267,7 @@ export function OrdersPage() {
   return (
     <div>
       <PageHeader
-        title="سفارش‌ها"
+        title="سفارش‌های ثبت‌شده"
         subtitle="پیش‌نویس‌ها را بررسی، ویرایش و تأیید کنید"
         actions={
           <>

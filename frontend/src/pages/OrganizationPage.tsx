@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { orgApi } from '../api'
 import { ApiError } from '../api/client'
@@ -15,6 +15,7 @@ import {
   Panel,
   Select,
   Spinner,
+  SuccessBanner,
 } from '../components/ui'
 import type { MembershipRole } from '../types'
 
@@ -42,18 +43,46 @@ export function OrganizationPage() {
   }, [organization])
 
   const [orgError, setOrgError] = useState('')
+  const [orgSuccess, setOrgSuccess] = useState('')
   const [memberForm, setMemberForm] = useState<{ username: string; role: MembershipRole }>({
     username: '',
     role: 'STAFF',
   })
   const [memberError, setMemberError] = useState('')
+  const [memberSuccess, setMemberSuccess] = useState('')
   const [teamError, setTeamError] = useState('')
+  const [teamSuccess, setTeamSuccess] = useState('')
   const [busyMemberId, setBusyMemberId] = useState<number | null>(null)
+  const [savedMemberId, setSavedMemberId] = useState<number | null>(null)
   const [roleDrafts, setRoleDrafts] = useState<Record<number, MembershipRole>>({})
   const [createOpen, setCreateOpen] = useState(!organizations.length)
   const [newOrgName, setNewOrgName] = useState('')
   const [createError, setCreateError] = useState('')
+  const [createSuccess, setCreateSuccess] = useState('')
   const [creating, setCreating] = useState(false)
+  const orgSuccessTimer = useRef<number | null>(null)
+  const teamSuccessTimer = useRef<number | null>(null)
+  const memberSuccessTimer = useRef<number | null>(null)
+  const savedMemberTimer = useRef<number | null>(null)
+
+  function flashMessage(
+    setter: (value: string) => void,
+    message: string,
+    timerRef: { current: number | null },
+  ) {
+    setter(message)
+    if (timerRef.current) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => setter(''), 3500)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (orgSuccessTimer.current) window.clearTimeout(orgSuccessTimer.current)
+      if (teamSuccessTimer.current) window.clearTimeout(teamSuccessTimer.current)
+      if (memberSuccessTimer.current) window.clearTimeout(memberSuccessTimer.current)
+      if (savedMemberTimer.current) window.clearTimeout(savedMemberTimer.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (!organizations.length) setCreateOpen(true)
@@ -87,6 +116,7 @@ export function OrganizationPage() {
     },
     onSuccess: async () => {
       await refreshOrgs()
+      flashMessage(setOrgSuccess, 'تغییرات فروشگاه ذخیره شد.', orgSuccessTimer)
     },
   })
 
@@ -100,12 +130,14 @@ export function OrganizationPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['memberships', organization?.id] })
       setMemberForm({ username: '', role: 'STAFF' })
+      flashMessage(setMemberSuccess, 'عضو جدید با موفقیت اضافه شد.', memberSuccessTimer)
     },
   })
 
   async function createStore(e: FormEvent) {
     e.preventDefault()
     setCreateError('')
+    setCreateSuccess('')
     setCreating(true)
     try {
       const org = await orgApi.create({ name: newOrgName.trim() })
@@ -113,11 +145,28 @@ export function OrganizationPage() {
       setOrganizationId(org.id)
       setNewOrgName('')
       setCreateOpen(false)
+      flashMessage(
+        setCreateSuccess,
+        `فروشگاه «${org.name}» ساخته شد و فعال است.`,
+        orgSuccessTimer,
+      )
     } catch (err) {
       setCreateError(err instanceof ApiError ? err.message : 'ساخت فروشگاه ناموفق بود.')
     } finally {
       setCreating(false)
     }
+  }
+
+  function openCreateStore() {
+    setCreateError('')
+    setNewOrgName('')
+    setCreateOpen(true)
+  }
+
+  function closeCreateStore() {
+    setCreateError('')
+    setNewOrgName('')
+    setCreateOpen(false)
   }
 
   const createPanel = (
@@ -134,7 +183,12 @@ export function OrganizationPage() {
           onChange={(e) => setNewOrgName(e.target.value)}
           required
         />
-        <div className="flex items-end">
+        <div className="flex items-end gap-2">
+          {organizations.length > 0 ? (
+            <Button type="button" variant="secondary" onClick={closeCreateStore} disabled={creating}>
+              انصراف
+            </Button>
+          ) : null}
           <Button type="submit" disabled={creating}>
             {creating ? 'در حال ایجاد…' : 'ایجاد فروشگاه'}
           </Button>
@@ -147,7 +201,8 @@ export function OrganizationPage() {
       ) : null}
       {organizations.length > 0 ? (
         <p className="mt-3 text-xs text-ink-soft">
-          شما عضو {toFaDigits(organizations.length)} فروشگاه هستید.
+          شما عضو {toFaDigits(organizations.length)} فروشگاه هستید. تا زمان ایجاد فروشگاه جدید،
+          اطلاعات فروشگاه فعلی نمایش داده نمی‌شود.
         </p>
       ) : null}
     </Panel>
@@ -175,16 +230,33 @@ export function OrganizationPage() {
     <div>
       <PageHeader
         title="فروشگاه و تیم"
-        subtitle="اطلاعات فروشگاه، نقش‌ها و عضویت‌ها"
+        subtitle={
+          createOpen
+            ? 'ساخت فروشگاه جدید'
+            : 'اطلاعات فروشگاه، نقش‌ها و عضویت‌ها'
+        }
         actions={
-          <Button variant="secondary" onClick={() => setCreateOpen((v) => !v)}>
-            {createOpen ? 'بستن' : 'فروشگاه جدید'}
-          </Button>
+          createOpen ? (
+            <Button variant="secondary" onClick={closeCreateStore}>
+              بازگشت به فروشگاه فعلی
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={openCreateStore}>
+              فروشگاه جدید
+            </Button>
+          )
         }
       />
 
       {createOpen ? createPanel : null}
 
+      {!createOpen && createSuccess ? (
+        <div className="mb-4">
+          <SuccessBanner message={createSuccess} />
+        </div>
+      ) : null}
+
+      {!createOpen ? (
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel>
           <div className="mb-4 flex items-center justify-between">
@@ -196,6 +268,7 @@ export function OrganizationPage() {
             onSubmit={async (e: FormEvent) => {
               e.preventDefault()
               setOrgError('')
+              setOrgSuccess('')
               try {
                 await updateOrgMutation.mutateAsync()
               } catch (err) {
@@ -204,35 +277,52 @@ export function OrganizationPage() {
             }}
           >
             {orgError ? <ErrorBanner message={orgError} /> : null}
+            {orgSuccess ? <SuccessBanner message={orgSuccess} /> : null}
             <Input
               label="نام"
               value={orgForm.name}
-              onChange={(e) => setOrgForm((f) => ({ ...f, name: e.target.value }))}
+              onChange={(e) => {
+                setOrgSuccess('')
+                setOrgForm((f) => ({ ...f, name: e.target.value }))
+              }}
               disabled={!canManageTeam(role)}
               required
             />
             <Input
               label="ایمیل"
               value={orgForm.email}
-              onChange={(e) => setOrgForm((f) => ({ ...f, email: e.target.value }))}
+              onChange={(e) => {
+                setOrgSuccess('')
+                setOrgForm((f) => ({ ...f, email: e.target.value }))
+              }}
               disabled={!canManageTeam(role)}
             />
             <Input
               label="تلفن"
               value={orgForm.phone}
-              onChange={(e) => setOrgForm((f) => ({ ...f, phone: e.target.value }))}
+              onChange={(e) => {
+                setOrgSuccess('')
+                setOrgForm((f) => ({ ...f, phone: e.target.value }))
+              }}
               disabled={!canManageTeam(role)}
             />
             <Input
               label="وب‌سایت یا فروشگاه آنلاین"
               placeholder="www.chdn.ir"
               value={orgForm.website}
-              onChange={(e) => setOrgForm((f) => ({ ...f, website: e.target.value }))}
+              onChange={(e) => {
+                setOrgSuccess('')
+                setOrgForm((f) => ({ ...f, website: e.target.value }))
+              }}
               disabled={!canManageTeam(role)}
             />
             {canManageTeam(role) ? (
               <Button type="submit" disabled={updateOrgMutation.isPending}>
-                {updateOrgMutation.isPending ? 'در حال ذخیره…' : 'ذخیره تغییرات'}
+                {updateOrgMutation.isPending
+                  ? 'در حال ذخیره…'
+                  : orgSuccess
+                    ? 'ذخیره شد'
+                    : 'ذخیره تغییرات'}
               </Button>
             ) : (
               <p className="text-xs text-ink-soft">
@@ -256,6 +346,11 @@ export function OrganizationPage() {
               {teamError ? (
                 <div className="mb-3">
                   <ErrorBanner message={teamError} />
+                </div>
+              ) : null}
+              {teamSuccess ? (
+                <div className="mb-3">
+                  <SuccessBanner message={teamSuccess} />
                 </div>
               ) : null}
 
@@ -309,7 +404,7 @@ export function OrganizationPage() {
                               <label className="flex items-center gap-2">
                                 <span className="text-xs text-ink-soft">نقش</span>
                                 <select
-                                  className="rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                                  className="rounded-xl border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
                                   value={roleDrafts[m.id] ?? m.role}
                                   disabled={busyMemberId === m.id}
                                   onChange={(e) => {
@@ -334,6 +429,7 @@ export function OrganizationPage() {
                                   const nextRole = roleDrafts[m.id] ?? m.role
                                   if (nextRole === m.role) return
                                   setTeamError('')
+                                  setTeamSuccess('')
                                   setBusyMemberId(m.id)
                                   try {
                                     await orgApi.updateRole(m.id, nextRole)
@@ -341,6 +437,19 @@ export function OrganizationPage() {
                                       queryKey: ['memberships', organization.id],
                                     })
                                     await refreshOrgs()
+                                    setSavedMemberId(m.id)
+                                    if (savedMemberTimer.current) {
+                                      window.clearTimeout(savedMemberTimer.current)
+                                    }
+                                    savedMemberTimer.current = window.setTimeout(
+                                      () => setSavedMemberId(null),
+                                      2500,
+                                    )
+                                    flashMessage(
+                                      setTeamSuccess,
+                                      `نقش ${displayName} به‌روز شد.`,
+                                      teamSuccessTimer,
+                                    )
                                   } catch (err) {
                                     setTeamError(
                                       err instanceof ApiError
@@ -352,7 +461,11 @@ export function OrganizationPage() {
                                   }
                                 }}
                               >
-                                {busyMemberId === m.id ? '…' : 'ثبت تغییرات'}
+                                {busyMemberId === m.id
+                                  ? '…'
+                                  : savedMemberId === m.id
+                                    ? 'ثبت شد'
+                                    : 'ثبت تغییرات'}
                               </Button>
                             </>
                           ) : (
@@ -408,6 +521,7 @@ export function OrganizationPage() {
                 onSubmit={async (e) => {
                   e.preventDefault()
                   setMemberError('')
+                  setMemberSuccess('')
                   try {
                     await addMemberMutation.mutateAsync()
                   } catch (err) {
@@ -421,6 +535,7 @@ export function OrganizationPage() {
                   به‌عنوان مدیر یا کارمند اضافه کند؛ مدیر فقط کارمند اضافه می‌کند.
                 </p>
                 {memberError ? <ErrorBanner message={memberError} /> : null}
+                {memberSuccess ? <SuccessBanner message={memberSuccess} /> : null}
                 <div className="grid gap-3 sm:grid-cols-[1fr_140px_auto]">
                   <Input
                     label="نام کاربری"
@@ -450,6 +565,7 @@ export function OrganizationPage() {
           )}
         </Panel>
       </div>
+      ) : null}
     </div>
   )
 }

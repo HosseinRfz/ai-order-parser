@@ -11,7 +11,7 @@ export function Button({
     primary:
       'bg-sage text-white hover:bg-sage-bright shadow-[0_8px_20px_rgba(31,111,102,0.25)]',
     secondary:
-      'bg-white text-ink border border-line hover:border-sage/40 hover:bg-mist',
+      'bg-panel text-ink border border-line hover:border-sage/40 hover:bg-mist',
     ghost: 'bg-transparent text-ink-soft hover:bg-mist',
     danger: 'bg-danger text-white hover:opacity-90',
   }[variant]
@@ -34,7 +34,7 @@ export function Input({
     <label className={`block space-y-1.5 ${className}`}>
       {label ? <span className="text-sm font-medium text-ink-soft">{label}</span> : null}
       <input
-        className="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15"
+        className="w-full rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15"
         {...props}
       />
       {error ? <span className="block text-xs text-danger">{error}</span> : null}
@@ -52,7 +52,7 @@ export function Textarea({
     <label className={`block space-y-1.5 ${className}`}>
       {label ? <span className="text-sm font-medium text-ink-soft">{label}</span> : null}
       <textarea
-        className="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15"
+        className="w-full rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15"
         {...props}
       />
       {error ? <span className="block text-xs text-danger">{error}</span> : null}
@@ -75,7 +75,7 @@ export function Select({
     <label className={`block space-y-1.5 ${className}`}>
       {label ? <span className="text-sm font-medium text-ink-soft">{label}</span> : null}
       <select
-        className="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15"
+        className="w-full rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/15"
         {...props}
       >
         {children}
@@ -94,10 +94,10 @@ export function Badge({
 }) {
   const styles = {
     neutral: 'bg-mist-deep text-ink-soft',
-    success: 'bg-leaf/25 text-sage',
+    success: 'bg-sage/10 text-sage',
     warn: 'bg-amber-soft/60 text-ink',
     danger: 'bg-danger/10 text-danger',
-    info: 'bg-sage/10 text-sage',
+    info: 'bg-mist-deep text-ink-soft',
   }[tone]
 
   return (
@@ -136,7 +136,7 @@ export function Panel({
 }) {
   return (
     <section
-      className={`rounded-2xl border border-line/80 bg-white/80 p-5 shadow-[0_10px_40px_rgba(11,31,36,0.04)] backdrop-blur ${className}`}
+      className={`rounded-2xl border border-line/80 bg-panel/90 p-5 shadow-[0_10px_40px_rgba(11,31,36,0.04)] backdrop-blur dark:shadow-[0_10px_40px_rgba(0,0,0,0.25)] ${className}`}
     >
       {children}
     </section>
@@ -179,6 +179,17 @@ export function ErrorBanner({ message }: { message: string }) {
   )
 }
 
+export function SuccessBanner({ message }: { message: string }) {
+  return (
+    <div
+      role="status"
+      className="rounded-xl border border-sage/25 bg-sage/10 px-4 py-3 text-sm font-medium text-sage"
+    >
+      {message}
+    </div>
+  )
+}
+
 export function Modal({
   open,
   title,
@@ -199,7 +210,7 @@ export function Modal({
         aria-label="بستن"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-line bg-white p-5 shadow-2xl">
+      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-line bg-panel p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">{title}</h2>
           <button

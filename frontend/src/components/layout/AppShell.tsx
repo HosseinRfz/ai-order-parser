@@ -6,8 +6,8 @@ import { Button } from '../ui'
 
 const links = [
   { to: '/', label: 'خلاصه', end: true },
-  { to: '/orders', label: 'سفارش‌ها' },
-  { to: '/intake', label: 'ورود هوشمند' },
+  { to: '/orders', label: 'سفارش‌های ثبت‌شده' },
+  { to: '/intake', label: 'ثبت سفارشات' },
   { to: '/products', label: 'محصولات' },
   { to: '/store', label: 'فروشگاه' },
 ]
@@ -19,7 +19,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="border-b border-line/70 bg-ink text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-l lg:border-line/10">
+      <aside className="border-b border-line/70 bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-l lg:border-white/10">
         <div className="flex min-h-full flex-col px-5 py-6 lg:h-full">
           <div className="mb-8">
             <div className="flex items-center gap-3">
@@ -42,8 +42,8 @@ export function AppShell() {
                 className={({ isActive }) =>
                   `whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                     isActive
-                      ? 'bg-white/12 text-leaf'
-                      : 'text-white/70 hover:bg-white/8 hover:text-white'
+                      ? 'bg-white/12 text-white'
+                      : 'text-white/65 hover:bg-white/8 hover:text-white'
                   }`
                 }
               >
@@ -57,24 +57,24 @@ export function AppShell() {
               <label className="block space-y-1.5">
                 <span className="text-xs text-white/50">فروشگاه فعال</span>
                 <select
-                  className="w-full rounded-xl border border-white/10 bg-ink-soft px-3 py-2.5 text-sm text-white outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm text-white outline-none"
                   value={organization?.id ?? ''}
                   onChange={(e) => setOrganizationId(Number(e.target.value))}
                 >
                   {organizations.map((org) => (
-                    <option key={org.id} value={org.id}>
+                    <option key={org.id} value={org.id} className="bg-sidebar text-white">
                       {org.name}
                     </option>
                   ))}
                 </select>
                 {role ? (
-                  <span className="block text-xs text-leaf/90">{roleLabel[role]}</span>
+                  <span className="block text-xs text-white/55">{roleLabel[role]}</span>
                 ) : null}
               </label>
             ) : (
               <Button
                 variant="ghost"
-                className="w-full !justify-start !text-leaf hover:!bg-white/10"
+                className="w-full !justify-start !text-white/80 hover:!bg-white/10"
                 onClick={() => navigate('/store')}
               >
                 + ایجاد فروشگاه
@@ -102,10 +102,10 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-line/70 bg-white/60 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="flex items-center justify-between gap-3 border-b border-line/70 bg-panel/70 px-4 py-3 backdrop-blur lg:hidden">
           {organizations.length > 0 ? (
             <select
-              className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2 text-sm"
+              className="min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-ink"
               value={organization?.id ?? ''}
               onChange={(e) => setOrganizationId(Number(e.target.value))}
             >

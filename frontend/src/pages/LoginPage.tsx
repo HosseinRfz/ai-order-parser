@@ -74,13 +74,13 @@ export function AuthLayout({
   return (
     <div className="relative min-h-screen overflow-hidden">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-leaf/20 blur-3xl" />
-        <div className="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-amber/20 blur-3xl" />
+        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-sage/10 blur-3xl" />
+        <div className="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-amber/10 blur-3xl" />
         <div
-          className="absolute inset-0 opacity-[0.35]"
+          className="absolute inset-0 opacity-[0.28]"
           style={{
             backgroundImage:
-              'linear-gradient(rgba(15,61,62,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(15,61,62,0.04) 1px, transparent 1px)',
+              'linear-gradient(rgba(24,32,39,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(24,32,39,0.035) 1px, transparent 1px)',
             backgroundSize: '28px 28px',
           }}
         />
@@ -94,7 +94,7 @@ export function AuthLayout({
           </h1>
         </div>
 
-        <div className="rounded-[28px] border border-line/80 bg-white/90 p-6 shadow-[0_30px_80px_rgba(11,31,36,0.08)] backdrop-blur sm:p-8">
+        <div className="rounded-[28px] border border-line/80 bg-panel/90 p-6 shadow-[0_30px_80px_rgba(11,31,36,0.08)] backdrop-blur dark:shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:p-8">
           <div className="mb-6 lg:hidden">
             <p className="text-sm font-bold text-sage">OrderParse</p>
           </div>

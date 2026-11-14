@@ -2,6 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './context/AuthContext'
 import { OrgProvider } from './context/OrgContext'
+import { ThemeProvider } from './context/ThemeContext'
+import { DateTimeBadge } from './components/DateTimeBadge'
+import { ThemeToggle } from './components/ThemeToggle'
 import { AppShell } from './components/layout/AppShell'
 import { GuestRoute, ProtectedRoute } from './components/ProtectedRoute'
 import { LoginPage } from './pages/LoginPage'
@@ -27,36 +30,40 @@ const queryClient = new QueryClient({
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<GuestRoute />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-            </Route>
-
-            <Route
-              element={
-                <OrgProvider>
-                  <ProtectedRoute />
-                </OrgProvider>
-              }
-            >
-              <Route element={<AppShell />}>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/orders" element={<OrdersPage />} />
-                <Route path="/orders/new" element={<OrderNewPage />} />
-                <Route path="/orders/:id" element={<OrderDetailPage />} />
-                <Route path="/products" element={<ProductsPage />} />
-                <Route path="/intake" element={<IntakePage />} />
-                <Route path="/store" element={<OrganizationPage />} />
+      <ThemeProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <DateTimeBadge />
+            <ThemeToggle />
+            <Routes>
+              <Route element={<GuestRoute />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
               </Route>
-            </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+              <Route
+                element={
+                  <OrgProvider>
+                    <ProtectedRoute />
+                  </OrgProvider>
+                }
+              >
+                <Route element={<AppShell />}>
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/orders" element={<OrdersPage />} />
+                  <Route path="/orders/new" element={<OrderNewPage />} />
+                  <Route path="/orders/:id" element={<OrderDetailPage />} />
+                  <Route path="/products" element={<ProductsPage />} />
+                  <Route path="/intake" element={<IntakePage />} />
+                  <Route path="/store" element={<OrganizationPage />} />
+                </Route>
+              </Route>
+
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   )
 }

@@ -163,7 +163,7 @@ export function IntakePage() {
   return (
     <div>
       <PageHeader
-        title="ورود هوشمند"
+        title="ثبت سفارشات"
         subtitle="CSV، تصویر، PDF یا متن آزاد — یک یا چند سفارش در هر ورودی"
       />
 

@@ -1,19 +1,40 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #0b1f24;
-  --color-ink-soft: #163338;
-  --color-mist: #eef4f2;
-  --color-mist-deep: #dce8e3;
+  --color-ink: #182027;
+  --color-ink-soft: #5b6b75;
+  --color-mist: #f1f3f5;
+  --color-mist-deep: #e4e8ec;
   --color-sage: #1f6f66;
   --color-sage-bright: #2a8f83;
-  --color-leaf: #7bc4a0;
-  --color-amber: #e8a838;
-  --color-amber-soft: #f5d28a;
+  --color-leaf: #5f9e86;
+  --color-amber: #d4922a;
+  --color-amber-soft: #f3e0b8;
   --color-danger: #c44536;
-  --color-surface: #f7faf8;
-  --color-line: #c9d8d2;
+  --color-surface: #f6f7f8;
+  --color-panel: #ffffff;
+  --color-line: #d5dbe0;
+  --color-sidebar: #151b21;
+}
+
+html.dark {
+  --color-ink: #e8edf1;
+  --color-ink-soft: #9aa7b2;
+  --color-mist: #1c2228;
+  --color-mist-deep: #262d35;
+  --color-sage: #3d9b90;
+  --color-sage-bright: #4aada1;
+  --color-leaf: #6fad97;
+  --color-amber: #e0a23a;
+  --color-amber-soft: #4a3d24;
+  --color-danger: #e06b5c;
+  --color-surface: #0f1215;
+  --color-panel: #171c21;
+  --color-line: #2c343c;
+  --color-sidebar: #0c1014;
 }
 
 * {
@@ -31,10 +52,18 @@ body {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background:
-    radial-gradient(1200px 600px at 100% -10%, rgba(123, 196, 160, 0.18), transparent 55%),
-    radial-gradient(900px 500px at -10% 110%, rgba(232, 168, 56, 0.12), transparent 50%),
+    radial-gradient(1100px 520px at 100% -8%, rgba(31, 111, 102, 0.06), transparent 55%),
+    radial-gradient(900px 480px at -8% 108%, rgba(212, 146, 42, 0.05), transparent 50%),
     var(--color-surface);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark body {
+  background:
+    radial-gradient(1100px 520px at 100% -8%, rgba(61, 155, 144, 0.07), transparent 55%),
+    radial-gradient(900px 480px at -8% 108%, rgba(224, 162, 58, 0.05), transparent 50%),
+    var(--color-surface);
 }
 
 button,
@@ -45,5 +74,9 @@ textarea {
 }
 
 ::selection {
-  background: rgba(31, 111, 102, 0.2);
+  background: rgba(31, 111, 102, 0.18);
+}
+
+html.dark ::selection {
+  background: rgba(61, 155, 144, 0.28);
 }

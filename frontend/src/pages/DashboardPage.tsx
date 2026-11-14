@@ -58,7 +58,7 @@ export function DashboardPage() {
         actions={
           <>
             <Link to="/intake">
-              <Button>ورود هوشمند</Button>
+              <Button>ثبت سفارشات</Button>
             </Link>
             <Link to="/orders/new">
               <Button variant="secondary">سفارش دستی</Button>
@@ -171,7 +171,7 @@ function Stat({
   }[accent]
 
   return (
-    <div className="rounded-2xl border border-line/80 bg-white/80 p-5">
+    <div className="rounded-2xl border border-line/80 bg-panel/80 p-5">
       <div className={`mb-3 h-1.5 w-10 rounded-full ${bar}`} />
       <p className="text-sm text-ink-soft">{label}</p>
       <p className="mt-1 text-3xl font-extrabold tracking-tight">{value}</p>
