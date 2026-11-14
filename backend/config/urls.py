@@ -10,6 +10,7 @@ urlpatterns = [
     path("api/v1/orders/", include("apps.orders.urls")),
     path("api/v1/ai/", include("apps.ai_engine.urls")),
     path("api/v1/products/", include("apps.products.urls")),
+    path("api/v1/files/", include("apps.files.urls")),
 ]
 
 if settings.DEBUG:

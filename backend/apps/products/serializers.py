@@ -25,16 +25,17 @@ class ProductSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def validate_organization(self, organization):
+        user = self.context["request"].user
 
-def validate_organization(self, organization):
-    user = self.context["request"].user
+        if not organization.memberships.filter(user=user).exists():
+            raise serializers.ValidationError(
+                "You are not a member of this organization."
+            )
 
-    if not organization.memberships.filter(user=user).exists():
-        raise serializers.ValidationError("You are not a member of this organization.")
+        if self.instance and organization != self.instance.organization:
+            raise serializers.ValidationError(
+                "Changing a product's organization is not allowed."
+            )
 
-    if self.instance and organization != self.instance.organization:
-        raise serializers.ValidationError(
-            "Changing a product's organization is not allowed."
-        )
-
-    return organization
+        return organization

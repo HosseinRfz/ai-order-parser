@@ -10,6 +10,7 @@ from apps.organizations.models import Organization
 class Order(models.Model):
 
     class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
         PENDING = "PENDING", "Pending"
         CONFIRMED = "CONFIRMED", "Confirmed"
         PROCESSING = "PROCESSING", "Processing"
@@ -28,6 +29,11 @@ class Order(models.Model):
         on_delete=models.CASCADE,
         related_name="orders",
     )
+    source_order_number = models.CharField(
+        max_length=100,
+        blank=True,
+        db_index=True,
+    )
 
     buyer_first_name = models.CharField(max_length=100, blank=True)
     buyer_last_name = models.CharField(max_length=100, blank=True)
@@ -39,7 +45,9 @@ class Order(models.Model):
     total_price = models.DecimalField(
         max_digits=14,
         decimal_places=2,
-        default=0,
+        null=True,
+        blank=True,
+        default=None,
     )
 
     currency = models.CharField(max_length=10, default="IRR")
@@ -47,7 +55,7 @@ class Order(models.Model):
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
-        default=Status.PENDING,
+        default=Status.DRAFT,
     )
 
     processing_status = models.CharField(
@@ -82,16 +90,24 @@ class OrderItem(models.Model):
     unit_price = models.DecimalField(
         max_digits=14,
         decimal_places=2,
+        null=True,
+        blank=True,
     )
 
     total_price = models.DecimalField(
         max_digits=14,
         decimal_places=2,
-        default=0,
+        null=True,
+        blank=True,
+        default=None,
     )
 
     def save(self, *args, **kwargs):
-        self.total_price = self.quantity * self.unit_price
+        if self.unit_price is None:
+            self.total_price = None
+        else:
+            self.total_price = self.quantity * self.unit_price
+
         super().save(*args, **kwargs)
 
     def __str__(self):

@@ -102,7 +102,12 @@ class MembershipCreateView(generics.CreateAPIView):
 
 
 class MembershipDeleteView(generics.DestroyAPIView):
-    queryset = Membership.objects.select_related("organization").all()
+    def get_queryset(self):
+        return (
+            Membership.objects.filter(organization__memberships__user=self.request.user)
+            .select_related("organization")
+            .distinct()
+        )
 
     permission_classes = [
         IsAuthenticated,
@@ -127,8 +132,6 @@ class MembershipDeleteView(generics.DestroyAPIView):
 
 
 class MembershipUpdateView(generics.UpdateAPIView):
-    queryset = Membership.objects.select_related("organization").all()
-
     serializer_class = MembershipUpdateSerializer
 
     permission_classes = [
@@ -137,3 +140,13 @@ class MembershipUpdateView(generics.UpdateAPIView):
     ]
 
     http_method_names = ["patch", "options", "head"]
+
+    def get_queryset(self):
+        return (
+            Membership.objects.filter(
+                organization__memberships__user=self.request.user,
+                organization__memberships__role=Membership.Role.OWNER,
+            )
+            .select_related("organization")
+            .distinct()
+        )

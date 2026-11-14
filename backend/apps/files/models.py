@@ -1,4 +1,3 @@
-
 from django.db import models
 
 from apps.orders.models import Order
@@ -13,6 +12,7 @@ class OrderAttachment(models.Model):
     class FileType(models.TextChoices):
         IMAGE = "IMAGE", "Image"
         PDF = "PDF", "PDF"
+        CSV = "CSV", "CSV"
 
     class ProcessingStatus(models.TextChoices):
         PENDING = "PENDING", "Pending"
