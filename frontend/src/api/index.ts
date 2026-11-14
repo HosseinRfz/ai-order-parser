@@ -31,7 +31,6 @@ export const authApi = {
     email?: string
     first_name?: string
     last_name?: string
-    current_password?: string
     new_password?: string
   }) => apiRequest<User>('/auth/me/', { method: 'PATCH', body: payload }),
 
@@ -40,6 +39,25 @@ export const authApi = {
 
   logout: (refresh: string) =>
     apiRequest<{ detail: string }>('/auth/logout/', { method: 'POST', body: { refresh } }),
+
+  requestPasswordReset: (email: string) =>
+    apiRequest<{ detail: string }>('/auth/password-reset/', {
+      method: 'POST',
+      body: { email },
+      auth: false,
+    }),
+
+  confirmPasswordReset: (payload: {
+    uid: string
+    token: string
+    new_password: string
+    confirm_password: string
+  }) =>
+    apiRequest<{ detail: string }>('/auth/password-reset/confirm/', {
+      method: 'POST',
+      body: payload,
+      auth: false,
+    }),
 }
 
 export const orgApi = {

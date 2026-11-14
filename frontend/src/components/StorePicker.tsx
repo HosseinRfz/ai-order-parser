@@ -6,12 +6,14 @@ export function StorePicker({
   value,
   onChange,
   appearance = 'light',
+  menuPlacement = 'down',
   className = '',
 }: {
   organizations: Organization[]
   value: number | ''
   onChange: (id: number) => void
   appearance?: 'light' | 'dark'
+  menuPlacement?: 'up' | 'down'
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -43,7 +45,7 @@ export function StorePicker({
   const isDark = appearance === 'dark'
   const triggerClass = isDark
     ? 'border-white/20 bg-white/10 text-white shadow-[0_8px_24px_rgba(0,0,0,0.2)] backdrop-blur-xl hover:bg-white/16'
-    : 'border-line bg-field text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1px_2px_rgba(11,31,36,0.06)] hover:bg-white dark:border-white/15 dark:bg-field'
+    : 'border-line bg-field text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1px_2px_rgba(11,31,36,0.06)] hover:bg-mist dark:border-white/15 dark:bg-field dark:hover:bg-white/10'
   const menuClass = isDark
     ? 'border-white/20 bg-[#12181e]/72 text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-2xl'
     : 'border-line bg-field text-ink shadow-[0_18px_40px_rgba(11,31,36,0.14)] dark:border-white/15 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]'
@@ -83,7 +85,11 @@ export function StorePicker({
         <div
           id={listId}
           role="listbox"
-          className={`absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 overflow-hidden rounded-2xl border backdrop-blur-xl ${menuClass}`}
+          className={`absolute inset-x-0 z-[60] overflow-hidden rounded-2xl border backdrop-blur-xl ${
+            menuPlacement === 'up'
+              ? 'bottom-[calc(100%+0.4rem)]'
+              : 'top-[calc(100%+0.4rem)]'
+          } ${menuClass}`}
         >
           <div className="max-h-64 overflow-y-auto p-1.5">
             {organizations.map((org) => {

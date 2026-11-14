@@ -150,7 +150,7 @@ class AuthenticationTests(APITestCase):
         self.assertEqual(self.user.last_name, "Raeofi")
         self.assertEqual(self.user.email, "hossein@example.com")
 
-    def test_password_change_requires_current_password(self):
+    def test_user_can_change_password_without_current_password(self):
         self.client.force_authenticate(user=self.user)
 
         response = self.client.patch(
@@ -159,23 +159,56 @@ class AuthenticationTests(APITestCase):
             format="json",
         )
 
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("AnotherPass123!"))
 
-    def test_user_can_change_password(self):
-        self.client.force_authenticate(user=self.user)
-
-        response = self.client.patch(
-            "/api/v1/auth/me/",
-            {
-                "current_password": self.user_data["password"],
-                "new_password": "AnotherPass123!",
-            },
+    def test_password_reset_request_is_always_acknowledged(self):
+        response = self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": "missing@example.com"},
             format="json",
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("detail", response.data)
+
+    def test_password_reset_flow(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.core import mail
+        from django.test import override_settings
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        with override_settings(
+            EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+            FRONTEND_URL="http://localhost:5173",
+        ):
+            response = self.client.post(
+                "/api/v1/auth/password-reset/",
+                {"email": self.user_data["email"]},
+                format="json",
+            )
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertIn("/reset-password?", mail.outbox[0].body)
+
+        uid = urlsafe_base64_encode(force_bytes(self.user.pk))
+        token = default_token_generator.make_token(self.user)
+
+        confirm = self.client.post(
+            "/api/v1/auth/password-reset/confirm/",
+            {
+                "uid": uid,
+                "token": token,
+                "new_password": "ResetPass123!",
+                "confirm_password": "ResetPass123!",
+            },
+            format="json",
+        )
+        self.assertEqual(confirm.status_code, status.HTTP_200_OK)
         self.user.refresh_from_db()
-        self.assertTrue(self.user.check_password("AnotherPass123!"))
+        self.assertTrue(self.user.check_password("ResetPass123!"))
 
     def test_user_can_delete_account(self):
         self.client.force_authenticate(user=self.user)

@@ -39,7 +39,6 @@ class UserUpdateSerializer(serializers.Serializer):
     email = serializers.EmailField(required=False, allow_blank=True)
     first_name = serializers.CharField(required=False, allow_blank=True, max_length=150)
     last_name = serializers.CharField(required=False, allow_blank=True, max_length=150)
-    current_password = serializers.CharField(required=False, write_only=True, allow_blank=True)
     new_password = serializers.CharField(
         required=False,
         write_only=True,
@@ -49,18 +48,6 @@ class UserUpdateSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         user = self.context["request"].user
-        new_password = attrs.get("new_password") or ""
-        current_password = attrs.get("current_password") or ""
-
-        if new_password:
-            if not current_password:
-                raise serializers.ValidationError(
-                    {"current_password": "Current password is required to set a new password."}
-                )
-            if not user.check_password(current_password):
-                raise serializers.ValidationError(
-                    {"current_password": "Current password is incorrect."}
-                )
 
         email = attrs.get("email")
         if email is not None and email:
@@ -87,6 +74,24 @@ class UserUpdateSerializer(serializers.Serializer):
 
         instance.save()
         return instance
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(min_length=8, write_only=True)
+    confirm_password = serializers.CharField(min_length=8, write_only=True)
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError(
+                {"confirm_password": "Password confirmation does not match."}
+            )
+        return attrs
 
 
 class AccountDeleteSerializer(serializers.Serializer):

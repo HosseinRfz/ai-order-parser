@@ -56,14 +56,20 @@ export function AppShell() {
           </nav>
 
           <div className="mt-auto hidden space-y-4 pt-8 lg:block">
+            <DateTimeBadge variant="sidebar" />
+
             {organizations.length > 0 ? (
-              <div className="rounded-2xl border border-white/15 bg-white/8 p-3 backdrop-blur-md">
+              <div className="space-y-1.5">
                 <span className="block text-xs text-white/50">فروشگاه فعال</span>
-                <p className="mt-1 truncate text-sm font-semibold text-white">
-                  {organization?.name || '—'}
-                </p>
+                <StorePicker
+                  appearance="dark"
+                  menuPlacement="up"
+                  organizations={organizations}
+                  value={organization?.id ?? ''}
+                  onChange={setOrganizationId}
+                />
                 {role ? (
-                  <span className="mt-1 block text-xs text-white/55">{roleLabel[role]}</span>
+                  <span className="block text-xs text-white/55">{roleLabel[role]}</span>
                 ) : null}
               </div>
             ) : (

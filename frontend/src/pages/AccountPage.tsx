@@ -47,7 +47,6 @@ export function AccountPage() {
   const [savingProfile, setSavingProfile] = useState(false)
 
   const [passwords, setPasswords] = useState({
-    current_password: '',
     new_password: '',
     confirm_password: '',
   })
@@ -125,10 +124,9 @@ export function AccountPage() {
     setSavingPassword(true)
     try {
       await authApi.updateMe({
-        current_password: passwords.current_password,
         new_password: passwords.new_password,
       })
-      setPasswords({ current_password: '', new_password: '', confirm_password: '' })
+      setPasswords({ new_password: '', confirm_password: '' })
       flash(setPasswordSuccess, 'رمز عبور با موفقیت تغییر کرد.', passwordTimer)
     } catch (err) {
       setPasswordError(err instanceof ApiError ? err.message : 'تغییر رمز عبور ناموفق بود.')
@@ -212,16 +210,6 @@ export function AccountPage() {
           <form className="space-y-4" onSubmit={onChangePassword}>
             {passwordError ? <ErrorBanner message={passwordError} /> : null}
             {passwordSuccess ? <SuccessBanner message={passwordSuccess} /> : null}
-            <Input
-              label="رمز عبور فعلی"
-              type="password"
-              value={passwords.current_password}
-              onChange={(e) =>
-                setPasswords((p) => ({ ...p, current_password: e.target.value }))
-              }
-              autoComplete="current-password"
-              required
-            />
             <Input
               label="رمز عبور جدید"
               type="password"

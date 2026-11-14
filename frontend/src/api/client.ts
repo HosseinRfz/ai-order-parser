@@ -55,7 +55,13 @@ function extractErrorMessage(body: unknown): string | undefined {
   for (const [key, value] of Object.entries(data)) {
     if (key === 'non_field_errors') continue
     const text = joinMessages(value)
-    if (text) parts.push(key === 'password' || key === 'current_password' ? text : `${key}: ${text}`)
+    if (text) {
+      parts.push(
+        key === 'password' || key === 'current_password' || key === 'new_password' || key === 'confirm_password'
+          ? text
+          : `${key}: ${text}`,
+      )
+    }
   }
   return parts.length ? parts.join(' | ') : undefined
 }

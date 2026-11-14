@@ -53,7 +53,12 @@ export function LoginPage() {
           {busy ? 'در حال ورود…' : 'ورود'}
         </Button>
       </form>
-      <p className="mt-5 text-center text-sm text-ink-soft">
+      <p className="mt-4 text-center text-sm">
+        <Link to="/forgot-password" className="font-semibold text-sage hover:underline">
+          رمز عبور را فراموش کرده‌اید؟
+        </Link>
+      </p>
+      <p className="mt-3 text-center text-sm text-ink-soft">
         حساب ندارید؟{' '}
         <Link to="/register" className="font-semibold text-sage hover:underline">
           ثبت‌نام
