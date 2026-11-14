@@ -16,10 +16,11 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "email",
             "phone",
             "website",
+            "created_by",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_by", "created_at", "updated_at"]
 
     def to_internal_value(self, data):
         if hasattr(data, "copy"):
@@ -147,9 +148,22 @@ class MembershipUpdateSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
-        if self.instance.role == Membership.Role.OWNER:
+        request = self.context["request"]
+        instance = self.instance
+        organization = instance.organization
+
+        if instance.role != Membership.Role.OWNER:
+            return attrs
+
+        # Only the founding owner may change another owner's role.
+        if organization.created_by_id != request.user.id:
             raise serializers.ValidationError(
-                "The store owner's role cannot be changed."
+                "Only the store creator can change an owner's role."
+            )
+
+        if instance.user_id == request.user.id:
+            raise serializers.ValidationError(
+                "You cannot change your own owner role."
             )
 
         return attrs

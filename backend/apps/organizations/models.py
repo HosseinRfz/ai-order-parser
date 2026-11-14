@@ -8,13 +8,20 @@ class Organization(models.Model):
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=20, blank=True)
     website = models.URLField(blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_organizations",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "فروشگاه"
-        verbose_name_plural = "فروشگاه‌ها"
+        verbose_name = "Organization"
+        verbose_name_plural = "Organizations"
 
     def __str__(self):
         return self.name

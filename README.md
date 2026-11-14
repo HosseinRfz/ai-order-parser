@@ -1,26 +1,26 @@
 # ai-order-parser
 
-پلتفرم چندفروشگاهی برای ورود و مدیریت سفارش — دستی، CSV و هوش مصنوعی.
+Multi-store platform for order intake and management — manual, CSV, and AI.
 
-## ساختار
+## Structure
 
-- `backend/` — Django REST API (JWT، سفارش‌ها، محصولات، آپلود فایل، استخراج AI)
-- `frontend/` — رابط کاربری React (Vite + TypeScript + Tailwind)
+- `backend/` — Django REST API (JWT, orders, products, file upload, AI extraction)
+- `frontend/` — React UI (Vite + TypeScript + Tailwind)
 
-## اجرای بک‌اند
+## Backend
 
 ```bash
 cd backend
-# فایل .env با SECRET_KEY، DEBUG، DB_* و DEEPSEEK_API_KEY
+# .env with SECRET_KEY, DEBUG, DB_*, and DEEPSEEK_API_KEY
 source ../venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py runserver
 ```
 
-API روی `http://127.0.0.1:8000/api/v1/`
+API base: `http://127.0.0.1:8000/api/v1/`
 
-## اجرای فرانت‌اند
+## Frontend
 
 ```bash
 cd frontend
@@ -28,12 +28,12 @@ npm install
 npm run dev
 ```
 
-فرانت روی `http://127.0.0.1:5173` اجرا می‌شود و درخواست‌های `/api` را به بک‌اند پروکسی می‌کند.
+The app runs at `http://127.0.0.1:5173` and proxies `/api` to the backend.
 
-## قابلیت‌های UI
+## UI features
 
-- ثبت‌نام / ورود JWT (بدون اجبار ساخت فروشگاه)
-- ساخت فروشگاه در هر زمان، مدیریت اعضا و نقش‌ها (مالک می‌تواند مدیر اضافه کند)
-- کاتالوگ محصولات
-- سفارش دستی، ویرایش پیش‌نویس، تأیید (مدیر+)
-- ورود هوشمند: آپلود CSV/تصویر/PDF و استخراج از متن
+- JWT register / login (store creation is optional)
+- Create a store anytime; manage members and roles (owner can add admins)
+- Product catalog
+- Manual orders, draft editing, confirm (admin+)
+- Smart intake: CSV / image / PDF upload and free-text extraction

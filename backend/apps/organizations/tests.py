@@ -28,9 +28,11 @@ class OrganizationAndMembershipTests(APITestCase):
 
         self.organization = Organization.objects.create(
             name="Main Organization",
+            created_by=self.owner,
         )
         self.other_organization = Organization.objects.create(
             name="Other Organization",
+            created_by=self.outsider,
         )
 
         self.owner_membership = Membership.objects.create(
@@ -88,6 +90,7 @@ class OrganizationAndMembershipTests(APITestCase):
 
         organization = Organization.objects.get(name="New Organization")
 
+        self.assertEqual(organization.created_by_id, self.owner.id)
         self.assertTrue(
             Membership.objects.filter(
                 user=self.owner,
@@ -367,6 +370,18 @@ class OrganizationAndMembershipTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertTrue(Membership.objects.filter(id=membership.id).exists())
 
+    def test_owner_can_remove_admin_member(self):
+        self.authenticate(self.owner)
+
+        response = self.client.delete(
+            f"{self.memberships_url}{self.admin_membership.id}/remove/"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(
+            Membership.objects.filter(id=self.admin_membership.id).exists()
+        )
+
     def test_owner_cannot_be_removed(self):
         self.authenticate(self.owner)
 
@@ -405,6 +420,19 @@ class OrganizationAndMembershipTests(APITestCase):
             Membership.Role.ADMIN,
         )
 
+    def test_owner_can_change_admin_role_to_staff(self):
+        self.authenticate(self.owner)
+
+        response = self.client.patch(
+            f"{self.memberships_url}{self.admin_membership.id}/update-role/",
+            {"role": Membership.Role.STAFF},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.admin_membership.refresh_from_db()
+        self.assertEqual(self.admin_membership.role, Membership.Role.STAFF)
+
     def test_staff_cannot_change_membership_role(self):
         self.authenticate(self.staff)
 
@@ -416,7 +444,7 @@ class OrganizationAndMembershipTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-    def test_owner_role_cannot_be_changed(self):
+    def test_founding_owner_cannot_change_own_owner_role(self):
         self.authenticate(self.owner)
 
         response = self.client.patch(
@@ -426,6 +454,50 @@ class OrganizationAndMembershipTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_founding_owner_can_change_other_owner_role(self):
+        co_owner = User.objects.create_user(
+            username="coowner",
+            password="StrongPass123!",
+        )
+        co_owner_membership = Membership.objects.create(
+            user=co_owner,
+            organization=self.organization,
+            role=Membership.Role.OWNER,
+        )
+        self.authenticate(self.owner)
+
+        response = self.client.patch(
+            f"{self.memberships_url}{co_owner_membership.id}/update-role/",
+            {"role": Membership.Role.ADMIN},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        co_owner_membership.refresh_from_db()
+        self.assertEqual(co_owner_membership.role, Membership.Role.ADMIN)
+
+    def test_non_founding_owner_cannot_change_other_owner_role(self):
+        co_owner = User.objects.create_user(
+            username="coowner2",
+            password="StrongPass123!",
+        )
+        Membership.objects.create(
+            user=co_owner,
+            organization=self.organization,
+            role=Membership.Role.OWNER,
+        )
+        self.authenticate(co_owner)
+
+        response = self.client.patch(
+            f"{self.memberships_url}{self.owner_membership.id}/update-role/",
+            {"role": Membership.Role.STAFF},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.owner_membership.refresh_from_db()
+        self.assertEqual(self.owner_membership.role, Membership.Role.OWNER)
 
     def test_cannot_update_membership_from_another_organization(self):
         self.authenticate(self.owner)

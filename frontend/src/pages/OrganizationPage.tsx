@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { orgApi } from '../api'
 import { ApiError } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 import { useOrg } from '../context/OrgContext'
 import { canManageTeam, roleLabel, toFaDigits } from '../lib/format'
 import {
@@ -18,8 +19,11 @@ import {
 import type { MembershipRole } from '../types'
 
 export function OrganizationPage() {
+  const { user } = useAuth()
   const { organization, role, refreshOrgs, setOrganizationId, organizations } = useOrg()
   const queryClient = useQueryClient()
+  const isFoundingOwner =
+    Boolean(user && organization?.created_by && user.id === organization.created_by)
   const [orgForm, setOrgForm] = useState({
     name: organization?.name ?? '',
     email: organization?.email ?? '',
@@ -43,6 +47,9 @@ export function OrganizationPage() {
     role: 'STAFF',
   })
   const [memberError, setMemberError] = useState('')
+  const [teamError, setTeamError] = useState('')
+  const [busyMemberId, setBusyMemberId] = useState<number | null>(null)
+  const [roleDrafts, setRoleDrafts] = useState<Record<number, MembershipRole>>({})
   const [createOpen, setCreateOpen] = useState(!organizations.length)
   const [newOrgName, setNewOrgName] = useState('')
   const [createError, setCreateError] = useState('')
@@ -57,6 +64,14 @@ export function OrganizationPage() {
     queryFn: () => orgApi.memberships(organization!.id),
     enabled: Boolean(organization && canManageTeam(role)),
   })
+
+  useEffect(() => {
+    const members = membersQuery.data
+    if (!members) return
+    const next: Record<number, MembershipRole> = {}
+    for (const m of members) next[m.id] = m.role
+    setRoleDrafts(next)
+  }, [membersQuery.data])
 
   const updateOrgMutation = useMutation({
     mutationFn: () => {
@@ -238,70 +253,153 @@ export function OrganizationPage() {
             <Spinner />
           ) : (
             <>
+              {teamError ? (
+                <div className="mb-3">
+                  <ErrorBanner message={teamError} />
+                </div>
+              ) : null}
+
+              {role === 'OWNER' ? (
+                <p className="mb-3 text-xs leading-6 text-ink-soft">
+                  به‌عنوان مالک می‌توانید نقش مدیر و کارمند را تغییر دهید یا آن‌ها را حذف کنید.
+                  {isFoundingOwner
+                    ? ' چون سازنده فروشگاه هستید، نقش سایر مالک‌ها را هم می‌توانید به مدیر یا کارمند تغییر دهید.'
+                    : ''}
+                </p>
+              ) : (
+                <p className="mb-3 text-xs leading-6 text-ink-soft">
+                  به‌عنوان مدیر فقط می‌توانید کارمند را حذف کنید. تغییر نقش مدیران با مالک است.
+                </p>
+              )}
+
               {(membersQuery.data ?? []).length === 0 ? (
                 <EmptyState title="عضوی یافت نشد" />
               ) : (
                 <ul className="mb-5 space-y-2">
-                  {(membersQuery.data ?? []).map((m) => (
-                    <li
-                      key={m.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist px-3 py-3 text-sm"
-                    >
-                      <div>
-                        <div className="font-semibold">
-                          {m.first_name || m.last_name
-                            ? `${m.first_name} ${m.last_name}`.trim()
-                            : m.username}
+                  {(membersQuery.data ?? []).map((m) => {
+                    const canEditNonOwner = role === 'OWNER' && m.role !== 'OWNER'
+                    const canEditOtherOwner =
+                      isFoundingOwner &&
+                      m.role === 'OWNER' &&
+                      m.user !== user?.id
+                    const canEditRole = canEditNonOwner || canEditOtherOwner
+                    const canRemove =
+                      m.role !== 'OWNER' &&
+                      (role === 'OWNER' || (role === 'ADMIN' && m.role === 'STAFF'))
+                    const displayName =
+                      m.first_name || m.last_name
+                        ? `${m.first_name} ${m.last_name}`.trim()
+                        : m.username
+
+                    return (
+                      <li
+                        key={m.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-mist px-3 py-3 text-sm"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold">{displayName}</div>
+                          <div className="text-xs text-ink-soft">
+                            @{m.username} · {m.email || 'بدون ایمیل'}
+                            {organization?.created_by === m.user ? ' · سازنده فروشگاه' : ''}
+                          </div>
                         </div>
-                        <div className="text-xs text-ink-soft">
-                          @{m.username} · {m.email || 'بدون ایمیل'}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {canEditRole ? (
+                            <>
+                              <label className="flex items-center gap-2">
+                                <span className="text-xs text-ink-soft">نقش</span>
+                                <select
+                                  className="rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
+                                  value={roleDrafts[m.id] ?? m.role}
+                                  disabled={busyMemberId === m.id}
+                                  onChange={(e) => {
+                                    const nextRole = e.target.value as MembershipRole
+                                    setRoleDrafts((prev) => ({ ...prev, [m.id]: nextRole }))
+                                  }}
+                                >
+                                  {canEditOtherOwner ? (
+                                    <option value="OWNER">مالک</option>
+                                  ) : null}
+                                  <option value="ADMIN">مدیر</option>
+                                  <option value="STAFF">کارمند</option>
+                                </select>
+                              </label>
+                              <Button
+                                className="px-3 py-1.5 text-xs"
+                                disabled={
+                                  busyMemberId === m.id ||
+                                  (roleDrafts[m.id] ?? m.role) === m.role
+                                }
+                                onClick={async () => {
+                                  const nextRole = roleDrafts[m.id] ?? m.role
+                                  if (nextRole === m.role) return
+                                  setTeamError('')
+                                  setBusyMemberId(m.id)
+                                  try {
+                                    await orgApi.updateRole(m.id, nextRole)
+                                    await queryClient.invalidateQueries({
+                                      queryKey: ['memberships', organization.id],
+                                    })
+                                    await refreshOrgs()
+                                  } catch (err) {
+                                    setTeamError(
+                                      err instanceof ApiError
+                                        ? err.message
+                                        : 'تغییر نقش ناموفق بود.',
+                                    )
+                                  } finally {
+                                    setBusyMemberId(null)
+                                  }
+                                }}
+                              >
+                                {busyMemberId === m.id ? '…' : 'ثبت تغییرات'}
+                              </Button>
+                            </>
+                          ) : (
+                            <Badge tone={m.role === 'OWNER' ? 'warn' : 'neutral'}>
+                              {roleLabel[m.role]}
+                            </Badge>
+                          )}
+                          {canRemove ? (
+                            <Button
+                              variant="danger"
+                              className="px-3 py-1.5 text-xs"
+                              disabled={busyMemberId === m.id}
+                              onClick={async () => {
+                                const roleName = roleLabel[m.role]
+                                if (
+                                  !window.confirm(
+                                    `${displayName} با نقش «${roleName}» حذف شود؟`,
+                                  )
+                                ) {
+                                  return
+                                }
+                                setTeamError('')
+                                setBusyMemberId(m.id)
+                                try {
+                                  await orgApi.removeMember(m.id)
+                                  await queryClient.invalidateQueries({
+                                    queryKey: ['memberships', organization.id],
+                                  })
+                                  await refreshOrgs()
+                                } catch (err) {
+                                  setTeamError(
+                                    err instanceof ApiError
+                                      ? err.message
+                                      : 'حذف عضو ناموفق بود.',
+                                  )
+                                } finally {
+                                  setBusyMemberId(null)
+                                }
+                              }}
+                            >
+                              حذف
+                            </Button>
+                          ) : null}
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {role === 'OWNER' && m.role !== 'OWNER' ? (
-                          <Select
-                            value={m.role}
-                            onChange={async (e) => {
-                              try {
-                                await orgApi.updateRole(m.id, e.target.value as MembershipRole)
-                                await queryClient.invalidateQueries({
-                                  queryKey: ['memberships', organization.id],
-                                })
-                              } catch (err) {
-                                alert(err instanceof ApiError ? err.message : 'تغییر نقش ناموفق بود.')
-                              }
-                            }}
-                          >
-                            <option value="ADMIN">مدیر</option>
-                            <option value="STAFF">کارمند</option>
-                          </Select>
-                        ) : (
-                          <Badge tone={m.role === 'OWNER' ? 'warn' : 'neutral'}>
-                            {roleLabel[m.role]}
-                          </Badge>
-                        )}
-                        {m.role !== 'OWNER' ? (
-                          <Button
-                            variant="ghost"
-                            className="!text-danger"
-                            onClick={async () => {
-                              if (!confirm('حذف این عضو؟')) return
-                              try {
-                                await orgApi.removeMember(m.id)
-                                await queryClient.invalidateQueries({
-                                  queryKey: ['memberships', organization.id],
-                                })
-                              } catch (err) {
-                                alert(err instanceof ApiError ? err.message : 'حذف ناموفق بود.')
-                              }
-                            }}
-                          >
-                            حذف
-                          </Button>
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
 

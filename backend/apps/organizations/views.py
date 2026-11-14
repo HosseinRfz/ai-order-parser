@@ -29,7 +29,7 @@ class OrganizationListCreateView(generics.ListCreateAPIView):
         return organizations_for_user(self.request.user)
 
     def perform_create(self, serializer):
-        organization = serializer.save()
+        organization = serializer.save(created_by=self.request.user)
 
         Membership.objects.create(
             user=self.request.user,
@@ -128,14 +128,17 @@ class MembershipDeleteView(generics.DestroyAPIView):
             user=self.request.user
         ).first()
 
+        if not current_membership:
+            raise PermissionDenied("You do not have permission to remove this member.")
+
         if instance.role == Membership.Role.OWNER:
             raise PermissionDenied("The store owner cannot be removed.")
 
-        if (
-            current_membership.role == Membership.Role.ADMIN
-            and instance.role != Membership.Role.STAFF
-        ):
-            raise PermissionDenied("Admins can only remove STAFF members.")
+        if current_membership.role == Membership.Role.ADMIN:
+            if instance.role != Membership.Role.STAFF:
+                raise PermissionDenied("Admins can only remove STAFF members.")
+        elif current_membership.role != Membership.Role.OWNER:
+            raise PermissionDenied("You do not have permission to remove this member.")
 
         instance.delete()
 

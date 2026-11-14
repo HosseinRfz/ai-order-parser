@@ -1,15 +1,15 @@
 # OrderParse Frontend
 
-React + Vite + TypeScript + Tailwind (RTL / فارسی)
+React + Vite + TypeScript + Tailwind (RTL / Persian UI)
 
 ```bash
 npm install
 npm run dev
 ```
 
-پیش‌فرض: `http://127.0.0.1:5173` با پروکسی `/api` به `http://127.0.0.1:8000`.
+Default: `http://127.0.0.1:5173` with `/api` proxied to `http://127.0.0.1:8000`.
 
-برای آدرس مستقیم API:
+For a direct API base URL:
 
 ```bash
 # .env

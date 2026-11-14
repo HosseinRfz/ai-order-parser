@@ -12,6 +12,7 @@ export type Organization = {
   email: string
   phone: string
   website: string
+  created_by: number | null
   created_at: string
   updated_at: string
 }
