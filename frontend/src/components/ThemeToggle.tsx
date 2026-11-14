@@ -44,7 +44,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
 
   return (
     <div
-      className={`fixed bottom-4 left-4 z-50 ${className}`}
+      className={`fixed bottom-3 left-3 z-50 sm:bottom-4 sm:left-4 ${className}`}
       role="group"
       aria-label="تم نمایش"
       title={
@@ -55,11 +55,11 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
             : 'تم: تاریک'
       }
     >
-      <div className="flex items-center gap-0.5 rounded-full border border-line/80 bg-panel/90 p-1 shadow-[0_12px_40px_rgba(11,31,36,0.14)] backdrop-blur dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+      <div className="flex items-center gap-0.5 rounded-full border border-white/40 bg-panel/55 p-0.5 shadow-[0_12px_40px_rgba(11,31,36,0.14)] backdrop-blur-xl dark:border-white/10 dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)] sm:p-1">
         <button
           type="button"
           onClick={() => setPreference(lightActive ? 'system' : 'light')}
-          className={`grid h-10 w-10 place-items-center rounded-full transition ${
+          className={`grid h-9 w-9 place-items-center rounded-full transition sm:h-10 sm:w-10 ${
             lightActive
               ? 'bg-sage text-white'
               : systemActive && !isDark
@@ -69,12 +69,12 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
           aria-label="حالت روشن"
           aria-pressed={lightActive}
         >
-          <SunIcon className="h-5 w-5" />
+          <SunIcon className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
         <button
           type="button"
           onClick={() => setPreference(darkActive ? 'system' : 'dark')}
-          className={`grid h-10 w-10 place-items-center rounded-full transition ${
+          className={`grid h-9 w-9 place-items-center rounded-full transition sm:h-10 sm:w-10 ${
             darkActive
               ? 'bg-sage text-white'
               : systemActive && isDark
@@ -84,7 +84,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
           aria-label="حالت تاریک"
           aria-pressed={darkActive}
         >
-          <MoonIcon className="h-5 w-5" />
+          <MoonIcon className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
       </div>
     </div>

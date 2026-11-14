@@ -31,10 +31,64 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
       : [{ product_name: '', quantity: 1, unit_price: '' }],
   )
   const [busy, setBusy] = useState(false)
+  const [pasteBusy, setPasteBusy] = useState(false)
   const [error, setError] = useState('')
+  const [pasteHint, setPasteHint] = useState('')
 
   function updateItem(index: number, patch: Partial<Line>) {
     setItems((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)))
+  }
+
+  async function pasteFromClipboard() {
+    setError('')
+    setPasteHint('')
+    setPasteBusy(true)
+    try {
+      if (!navigator.clipboard?.readText) {
+        setError('دسترسی به کلیپ‌بورد در این مرورگر پشتیبانی نمی‌شود.')
+        return
+      }
+      const text = (await navigator.clipboard.readText()).trim()
+      if (!text) {
+        setError('کلیپ‌بورد خالی است.')
+        return
+      }
+
+      const phoneMatch = text.match(/(?:\+98|0)?9\d{9}/)
+      const postalMatch = text.match(/\b\d{10}\b/)
+      const lines = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+
+      setBuyer((prev) => {
+        const next = { ...prev }
+        if (phoneMatch && !prev.buyer_phone.trim()) {
+          let phone = phoneMatch[0]
+          if (phone.startsWith('+98')) phone = `0${phone.slice(3)}`
+          next.buyer_phone = phone
+        }
+        if (postalMatch && !prev.postal_code.trim()) {
+          next.postal_code = postalMatch[0]
+        }
+        if (!prev.address.trim()) {
+          next.address = text
+        } else if (!text.includes(prev.address)) {
+          next.address = `${prev.address.trim()}\n${text}`
+        }
+        if (!prev.buyer_first_name.trim() && lines[0] && !/\d/.test(lines[0]) && lines[0].length < 40) {
+          const parts = lines[0].split(/\s+/)
+          next.buyer_first_name = parts[0] || ''
+          next.buyer_last_name = parts.slice(1).join(' ')
+        }
+        return next
+      })
+      setPasteHint('متن کلیپ‌بورد در فرم قرار گرفت.')
+    } catch {
+      setError('خواندن کلیپ‌بورد ممکن نشد. اجازهٔ دسترسی را بررسی کنید.')
+    } finally {
+      setPasteBusy(false)
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -78,6 +132,24 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
           {error}
         </div>
       ) : null}
+      {pasteHint ? (
+        <div className="rounded-xl border border-sage/25 bg-sage/10 px-4 py-3 text-sm text-sage">
+          {pasteHint}
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">اطلاعات خریدار</h3>
+        <Button
+          type="button"
+          variant="secondary"
+          className="px-3 py-2 text-xs"
+          disabled={pasteBusy || busy}
+          onClick={pasteFromClipboard}
+        >
+          {pasteBusy ? 'در حال خواندن…' : 'چسباندن از کلیپ‌بورد'}
+        </Button>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Input

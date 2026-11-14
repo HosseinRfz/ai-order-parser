@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './context/AuthContext'
 import { OrgProvider } from './context/OrgContext'
 import { ThemeProvider } from './context/ThemeContext'
-import { DateTimeBadge } from './components/DateTimeBadge'
 import { ThemeToggle } from './components/ThemeToggle'
 import { AppShell } from './components/layout/AppShell'
 import { GuestRoute, ProtectedRoute } from './components/ProtectedRoute'
@@ -34,7 +33,6 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
-            <DateTimeBadge />
             <ThemeToggle />
             <Routes>
               <Route element={<GuestRoute />}>

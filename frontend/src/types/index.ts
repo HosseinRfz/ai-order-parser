@@ -51,6 +51,13 @@ export type OrderItem = {
   total_price?: string | null
 }
 
+export type OrderCreatedBy = {
+  id: number
+  username: string
+  first_name: string
+  last_name: string
+}
+
 export type Order = {
   id: number
   organization: number
@@ -67,6 +74,7 @@ export type Order = {
   processing_status: ProcessingStatus
   raw_input: string
   source: string
+  created_by: OrderCreatedBy | null
   items: OrderItem[]
   created_at: string
   updated_at: string

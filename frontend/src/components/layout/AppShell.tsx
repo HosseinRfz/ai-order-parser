@@ -2,6 +2,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useOrg } from '../../context/OrgContext'
 import { roleLabel } from '../../lib/format'
+import { DateTimeBadge } from '../DateTimeBadge'
+import { StorePicker } from '../StorePicker'
 import { Button } from '../ui'
 
 const links = [
@@ -20,28 +22,28 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="border-b border-line/70 bg-sidebar text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-l lg:border-white/10">
-        <div className="flex min-h-full flex-col px-5 py-6 lg:h-full">
-          <div className="mb-8">
-            <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-sage text-sm font-extrabold">
+      <aside className="border-b border-white/10 bg-sidebar text-white backdrop-blur-xl lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-l lg:border-white/10">
+        <div className="flex min-h-full flex-col px-4 py-4 sm:px-5 sm:py-6 lg:h-full">
+          <div className="mb-4 flex items-center justify-between gap-3 lg:mb-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage text-sm font-extrabold">
                 OP
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-lg font-extrabold tracking-tight">OrderParse</p>
-                <p className="text-xs text-white/55">ورود هوشمند سفارش</p>
+                <p className="hidden text-xs text-white/55 sm:block">ورود هوشمند سفارش</p>
               </div>
             </div>
           </div>
 
-          <nav className="flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+          <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
             {links.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 end={link.end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  `shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition lg:py-2.5 ${
                     isActive
                       ? 'bg-white/12 text-white'
                       : 'text-white/65 hover:bg-white/8 hover:text-white'
@@ -55,23 +57,15 @@ export function AppShell() {
 
           <div className="mt-auto hidden space-y-4 pt-8 lg:block">
             {organizations.length > 0 ? (
-              <label className="block space-y-1.5">
-                <span className="text-xs text-white/50">فروشگاه فعال</span>
-                <select
-                  className="w-full rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm text-white outline-none"
-                  value={organization?.id ?? ''}
-                  onChange={(e) => setOrganizationId(Number(e.target.value))}
-                >
-                  {organizations.map((org) => (
-                    <option key={org.id} value={org.id} className="bg-sidebar text-white">
-                      {org.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="rounded-2xl border border-white/15 bg-white/8 p-3 backdrop-blur-md">
+                <span className="block text-xs text-white/50">فروشگاه فعال</span>
+                <p className="mt-1 truncate text-sm font-semibold text-white">
+                  {organization?.name || '—'}
+                </p>
                 {role ? (
-                  <span className="block text-xs text-white/55">{roleLabel[role]}</span>
+                  <span className="mt-1 block text-xs text-white/55">{roleLabel[role]}</span>
                 ) : null}
-              </label>
+              </div>
             ) : (
               <Button
                 variant="ghost"
@@ -82,7 +76,7 @@ export function AppShell() {
               </Button>
             )}
 
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur-md">
               <p className="text-sm font-semibold">
                 {user?.first_name || user?.username}
               </p>
@@ -110,26 +104,27 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-line/70 bg-panel/70 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-white/30 bg-panel/55 px-3 py-2.5 backdrop-blur-xl dark:border-white/10 sm:gap-3 sm:px-4 sm:py-3 lg:hidden">
+          <DateTimeBadge variant="header" className="shrink-0" />
           {organizations.length > 0 ? (
-            <select
-              className="min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 py-2 text-sm text-ink"
+            <StorePicker
+              className="flex-1"
+              appearance="light"
+              organizations={organizations}
               value={organization?.id ?? ''}
-              onChange={(e) => setOrganizationId(Number(e.target.value))}
-            >
-              {organizations.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name}
-                </option>
-              ))}
-            </select>
+              onChange={setOrganizationId}
+            />
           ) : (
             <Button variant="secondary" className="flex-1" onClick={() => navigate('/store')}>
               ایجاد فروشگاه
             </Button>
           )}
+          <Button variant="secondary" className="shrink-0 px-3" onClick={() => navigate('/account')}>
+            حساب
+          </Button>
           <Button
             variant="secondary"
+            className="shrink-0 px-3"
             onClick={async () => {
               await logout()
               navigate('/login')
@@ -139,7 +134,29 @@ export function AppShell() {
           </Button>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 hidden items-center justify-between gap-4 border-b border-white/30 bg-panel/55 px-6 py-3 backdrop-blur-xl dark:border-white/10 lg:flex lg:px-8">
+          <DateTimeBadge variant="header" className="shrink-0" />
+          {organizations.length > 0 ? (
+            <div className="flex min-w-0 items-center gap-3">
+              {role ? (
+                <span className="hidden text-xs text-ink-soft xl:inline">{roleLabel[role]}</span>
+              ) : null}
+              <StorePicker
+                className="w-72 max-w-full"
+                appearance="light"
+                organizations={organizations}
+                value={organization?.id ?? ''}
+                onChange={setOrganizationId}
+              />
+            </div>
+          ) : (
+            <Button variant="secondary" onClick={() => navigate('/store')}>
+              ایجاد فروشگاه
+            </Button>
+          )}
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 overflow-x-hidden px-4 py-4 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
           <Outlet />
         </main>
       </div>

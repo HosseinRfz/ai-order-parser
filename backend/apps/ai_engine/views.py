@@ -40,6 +40,7 @@ class OrderExtractionView(APIView):
                     organization=organization,
                     raw_text=raw_text,
                     extracted_payload=extracted_payload,
+                    created_by=request.user,
                 )
 
         except ImproperlyConfigured:

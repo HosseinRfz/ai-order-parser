@@ -24,6 +24,7 @@ class OrderListCreateView(generics.ListCreateAPIView):
             Order.objects.filter(
                 organization__in=organizations_for_user(self.request.user),
             )
+            .select_related("created_by")
             .prefetch_related("items")
             .distinct()
         )
@@ -52,6 +53,7 @@ class OrderDetailView(generics.RetrieveUpdateDestroyAPIView):
             Order.objects.filter(
                 organization__in=organizations_for_user(self.request.user),
             )
+            .select_related("created_by")
             .prefetch_related("items")
             .distinct()
         )

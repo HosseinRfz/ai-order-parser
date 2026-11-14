@@ -94,3 +94,13 @@ export function canConfirmOrder(role?: MembershipRole | null) {
 export function canManageTeam(role?: MembershipRole | null) {
   return role === 'OWNER' || role === 'ADMIN'
 }
+
+export function formatUserName(user?: {
+  username?: string
+  first_name?: string
+  last_name?: string
+} | null) {
+  if (!user) return '—'
+  const full = [user.first_name, user.last_name].filter(Boolean).join(' ').trim()
+  return full || user.username || '—'
+}

@@ -67,6 +67,7 @@ class OrderFileUploadView(APIView):
                             status=Order.Status.DRAFT,
                             processing_status=(Order.ProcessingStatus.COMPLETED),
                             source="CSV",
+                            created_by=request.user,
                         )
 
                         created_items = []
@@ -160,6 +161,7 @@ class OrderFileUploadView(APIView):
                     organization=organization,
                     raw_text=raw_text,
                     extracted_payload=extracted_payload,
+                    created_by=request.user,
                 )
 
                 orders_payload = []

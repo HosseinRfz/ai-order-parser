@@ -8,6 +8,7 @@ import {
   canConfirmOrder,
   formatDate,
   formatMoney,
+  formatUserName,
   orderStatusLabel,
   processingStatusLabel,
   sourceLabel,
@@ -184,6 +185,7 @@ export function OrderDetailPage() {
                   </dd>
                 </div>
                 <Field label="منبع ثبت" value={sourceLabel[order.source] ?? order.source} />
+                <Field label="ثبت‌کننده" value={formatUserName(order.created_by)} />
                 <Field label="تعداد اقلام" value={toFaDigits(itemCount)} />
                 <Field label="مبلغ کل" value={formatMoney(order.total_price)} />
                 <Field label="تاریخ ثبت" value={formatDate(order.created_at)} />
@@ -198,8 +200,33 @@ export function OrderDetailPage() {
               <p className="text-sm text-ink-soft">اقلامی برای این سفارش ثبت نشده است.</p>
             ) : (
               <>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[560px] text-sm">
+                <div className="space-y-2 md:hidden">
+                  {items.map((item, index) => (
+                    <div
+                      key={item.id ?? `${item.product_name}-${index}`}
+                      className="rounded-xl border border-line/70 bg-mist/30 p-3 text-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-medium">
+                          <span className="text-ink-soft">{toFaDigits(index + 1)}. </span>
+                          {item.product_name}
+                        </p>
+                        <span className="shrink-0 text-xs text-ink-soft">
+                          ×{toFaDigits(item.quantity)}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex justify-between gap-2 text-xs text-ink-soft">
+                        <span>واحد: {formatMoney(item.unit_price)}</span>
+                        <span className="font-semibold text-ink">
+                          {formatMoney(item.total_price)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full min-w-[520px] text-sm">
                     <thead>
                       <tr className="border-b border-line text-right text-ink-soft">
                         <th className="pb-2 font-medium">ردیف</th>

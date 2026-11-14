@@ -9,6 +9,7 @@ import {
   formatDate,
   formatMoney,
   formatPriceInput,
+  formatUserName,
   orderStatusLabel,
   parsePriceInput,
   sourceLabel,
@@ -37,19 +38,34 @@ function orderItemCount(order: Order) {
   return (order.items ?? []).reduce((sum, item) => sum + (item.quantity || 0), 0)
 }
 
+type OrderFilters = {
+  status: 'ALL' | OrderStatus
+  buyer: string
+  city: string
+  minAmount: string
+  maxAmount: string
+  dateFrom: string
+  dateTo: string
+}
+
+const emptyFilters: OrderFilters = {
+  status: 'ALL',
+  buyer: '',
+  city: '',
+  minAmount: '',
+  maxAmount: '',
+  dateFrom: '',
+  dateTo: '',
+}
+
 export function OrdersPage() {
   const { organization, role } = useOrg()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const orgId = organization?.id
   const canConfirm = canConfirmOrder(role)
-  const [status, setStatus] = useState<'ALL' | OrderStatus>('ALL')
-  const [buyer, setBuyer] = useState('')
-  const [city, setCity] = useState('')
-  const [minAmount, setMinAmount] = useState('')
-  const [maxAmount, setMaxAmount] = useState('')
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
+  const [draft, setDraft] = useState<OrderFilters>(emptyFilters)
+  const [applied, setApplied] = useState<OrderFilters>(emptyFilters)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
@@ -75,6 +91,7 @@ export function OrdersPage() {
 
   const orders = useMemo(() => {
     let list = ordersQuery.data ?? []
+    const { status, buyer, city, minAmount, maxAmount, dateFrom, dateTo } = applied
 
     if (status !== 'ALL') {
       list = list.filter((o) => o.status === status)
@@ -118,7 +135,7 @@ export function OrdersPage() {
     }
 
     return [...list].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
-  }, [ordersQuery.data, status, buyer, city, minAmount, maxAmount, dateFrom, dateTo])
+  }, [ordersQuery.data, applied])
 
   useEffect(() => {
     const visible = new Set(orders.map((o) => o.id))
@@ -172,14 +189,13 @@ export function OrdersPage() {
     setSelectedIds(orders.map((o) => o.id))
   }
 
+  function applyFilters() {
+    setApplied({ ...draft })
+  }
+
   function clearFilters() {
-    setStatus('ALL')
-    setBuyer('')
-    setCity('')
-    setMinAmount('')
-    setMaxAmount('')
-    setDateFrom('')
-    setDateTo('')
+    setDraft(emptyFilters)
+    setApplied(emptyFilters)
   }
 
   async function confirmOne(order: Order) {
@@ -290,81 +306,105 @@ export function OrdersPage() {
       />
 
       <Panel className="mb-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Select
-            label="وضعیت"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as 'ALL' | OrderStatus)}
-          >
-            <option value="ALL">همه وضعیت‌ها</option>
-            {Object.entries(orderStatusLabel).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-          <Input
-            label="خریدار"
-            placeholder="نام، نام خانوادگی یا تلفن"
-            value={buyer}
-            onChange={(e) => setBuyer(e.target.value)}
-          />
-          <Input
-            label="شهر"
-            placeholder="نام شهر"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            list="order-city-suggestions"
-          />
-          <datalist id="order-city-suggestions">
-            {[
-              ...new Set(
-                (ordersQuery.data ?? [])
-                  .map((o) => (o.city || '').trim())
-                  .filter(Boolean),
-              ),
-            ]
-              .sort((a, b) => a.localeCompare(b, 'fa'))
-              .map((name) => (
-                <option key={name} value={name} />
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            applyFilters()
+          }}
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Select
+              label="وضعیت"
+              value={draft.status}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  status: e.target.value as 'ALL' | OrderStatus,
+                }))
+              }
+            >
+              <option value="ALL">همه وضعیت‌ها</option>
+              {Object.entries(orderStatusLabel).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
               ))}
-          </datalist>
-          <Input
-            label="حداقل مبلغ (ریال)"
-            placeholder="۱۰۰,۰۰۰"
-            value={minAmount}
-            onChange={(e) => setMinAmount(formatPriceInput(e.target.value))}
-            inputMode="decimal"
-            dir="ltr"
-          />
-          <Input
-            label="حداکثر مبلغ (ریال)"
-            placeholder="۵,۰۰۰,۰۰۰"
-            value={maxAmount}
-            onChange={(e) => setMaxAmount(formatPriceInput(e.target.value))}
-            inputMode="decimal"
-            dir="ltr"
-          />
-          <Input
-            label="از تاریخ"
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            dir="ltr"
-          />
-          <Input
-            label="تا تاریخ"
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            dir="ltr"
-          />
-        </div>
-        <div className="mt-3 flex justify-end">
-          <Button type="button" variant="ghost" onClick={clearFilters}>
-            پاک کردن فیلترها
-          </Button>
-        </div>
+            </Select>
+            <Input
+              label="خریدار"
+              placeholder="نام، نام خانوادگی یا تلفن"
+              value={draft.buyer}
+              onChange={(e) => setDraft((prev) => ({ ...prev, buyer: e.target.value }))}
+            />
+            <Input
+              label="شهر"
+              placeholder="نام شهر"
+              value={draft.city}
+              onChange={(e) => setDraft((prev) => ({ ...prev, city: e.target.value }))}
+              list="order-city-suggestions"
+            />
+            <datalist id="order-city-suggestions">
+              {[
+                ...new Set(
+                  (ordersQuery.data ?? [])
+                    .map((o) => (o.city || '').trim())
+                    .filter(Boolean),
+                ),
+              ]
+                .sort((a, b) => a.localeCompare(b, 'fa'))
+                .map((name) => (
+                  <option key={name} value={name} />
+                ))}
+            </datalist>
+            <Input
+              label="حداقل مبلغ (ریال)"
+              placeholder="۱۰۰,۰۰۰"
+              value={draft.minAmount}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  minAmount: formatPriceInput(e.target.value),
+                }))
+              }
+              inputMode="decimal"
+              dir="ltr"
+            />
+            <Input
+              label="حداکثر مبلغ (ریال)"
+              placeholder="۵,۰۰۰,۰۰۰"
+              value={draft.maxAmount}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  maxAmount: formatPriceInput(e.target.value),
+                }))
+              }
+              inputMode="decimal"
+              dir="ltr"
+            />
+            <Input
+              label="از تاریخ"
+              type="date"
+              value={draft.dateFrom}
+              onChange={(e) => setDraft((prev) => ({ ...prev, dateFrom: e.target.value }))}
+              dir="ltr"
+            />
+            <Input
+              label="تا تاریخ"
+              type="date"
+              value={draft.dateTo}
+              onChange={(e) => setDraft((prev) => ({ ...prev, dateTo: e.target.value }))}
+              dir="ltr"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={clearFilters}>
+              پاک کردن فیلترها
+            </Button>
+            <Button type="submit">اعمال فیلتر</Button>
+          </div>
+        </form>
       </Panel>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -435,164 +475,283 @@ export function OrdersPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] table-fixed text-sm">
-              <colgroup>
-                <col className="w-10" />
-                <col className="w-[7.5rem]" />
-                <col className="w-[12rem]" />
-                <col className="w-[6.5rem]" />
-                <col className="w-[4.5rem]" />
-                <col className="w-[9rem]" />
-                <col className="w-[6.5rem]" />
-                <col />
-              </colgroup>
-              <thead>
-                <tr className="border-b border-line text-right text-ink-soft">
-                  <th className="pb-3 pl-2 text-center font-medium">
-                    <input
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      ref={(el) => {
-                        if (el) el.indeterminate = someVisibleSelected
-                      }}
-                      onChange={toggleAllVisible}
-                      aria-label="انتخاب همه"
-                    />
-                  </th>
-                  <th className="pb-3 font-medium">سفارش</th>
-                  <th className="pb-3 font-medium">خریدار</th>
-                  <th className="pb-3 font-medium">منبع</th>
-                  <th className="pb-3 font-medium">اقلام</th>
-                  <th className="pb-3 font-medium">مبلغ</th>
-                  <th className="pb-3 font-medium">وضعیت</th>
-                  <th className="pb-3 font-medium">عملیات</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => {
-                  const checked = selectedIds.includes(order.id)
-                  const buyerName =
-                    [order.buyer_first_name, order.buyer_last_name]
-                      .filter(Boolean)
-                      .join(' ') || 'بدون نام'
-                  return (
-                    <tr
-                      key={order.id}
-                      className={`cursor-pointer border-b border-line/60 last:border-0 hover:bg-mist/50 ${
-                        checked ? 'bg-sage/5' : ''
-                      }`}
-                      onClick={() => navigate(`/orders/${order.id}`)}
-                    >
-                      <td
-                        className="py-3.5 pl-2 text-center align-middle"
-                        onClick={(e) => e.stopPropagation()}
+          <>
+            <div className="mb-3 flex items-center gap-2 md:hidden">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                ref={(el) => {
+                  if (el) el.indeterminate = someVisibleSelected
+                }}
+                onChange={toggleAllVisible}
+                aria-label="انتخاب همه"
+              />
+              <span className="text-xs text-ink-soft">انتخاب همه</span>
+            </div>
+
+            <div className="space-y-3 md:hidden">
+              {orders.map((order) => {
+                const checked = selectedIds.includes(order.id)
+                const buyerName =
+                  [order.buyer_first_name, order.buyer_last_name]
+                    .filter(Boolean)
+                    .join(' ') || 'بدون نام'
+                return (
+                  <div
+                    key={order.id}
+                    className={`rounded-xl border border-line/80 p-3 ${
+                      checked ? 'border-sage/40 bg-sage/5' : 'bg-mist/30'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        checked={checked}
+                        onChange={() => toggleOne(order.id)}
+                        aria-label={`انتخاب سفارش ${order.store_order_number}`}
+                      />
+                      <button
+                        type="button"
+                        className="min-w-0 flex-1 text-right"
+                        onClick={() => navigate(`/orders/${order.id}`)}
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleOne(order.id)}
-                          aria-label={`انتخاب سفارش ${order.store_order_number}`}
-                        />
-                      </td>
-                      <td className="py-3.5 align-middle">
-                        <Link
-                          to={`/orders/${order.id}`}
-                          className="font-semibold text-sage hover:underline"
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-sage">
+                            #{toFaDigits(order.store_order_number)}
+                          </span>
+                          <Badge
+                            tone={
+                              order.status === 'DRAFT'
+                                ? 'warn'
+                                : order.status === 'CONFIRMED'
+                                  ? 'success'
+                                  : order.status === 'CANCELLED'
+                                    ? 'danger'
+                                    : 'info'
+                            }
+                          >
+                            {orderStatusLabel[order.status]}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 truncate text-sm">{buyerName}</p>
+                        <p className="mt-0.5 text-xs text-ink-soft">
+                          {order.city ? `${order.city} · ` : ''}
+                          {sourceLabel[order.source] ?? order.source} ·{' '}
+                          {toFaDigits(orderItemCount(order))} قلم
+                          {order.created_by
+                            ? ` · ${formatUserName(order.created_by)}`
+                            : ''}
+                        </p>
+                        <p className="mt-1 text-sm font-semibold">
+                          {formatMoney(order.total_price)}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-soft">
+                          {formatDate(order.created_at)}
+                        </p>
+                      </button>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-line/60 pt-3">
+                      {canConfirm && order.status === 'DRAFT' ? (
+                        <Button
+                          className="px-3 py-1.5 text-xs"
+                          disabled={busyId === order.id || bulkBusy}
+                          onClick={() => confirmOne(order)}
+                        >
+                          تأیید
+                        </Button>
+                      ) : null}
+                      <Button
+                        variant="danger"
+                        className="px-3 py-1.5 text-xs"
+                        disabled={busyId === order.id || bulkBusy}
+                        onClick={() => deleteOne(order)}
+                      >
+                        حذف
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="px-3 py-1.5 text-xs"
+                        onClick={() => navigate(`/orders/${order.id}`)}
+                      >
+                        جزئیات
+                      </Button>
+                    </div>
+                  </div>
+                )
+              })}
+              <div className="rounded-xl bg-mist/50 px-3 py-3 text-sm font-semibold">
+                جمع: {toFaDigits(summary.count)} سفارش · {toFaDigits(summary.items)} قلم ·{' '}
+                {summary.amount === null ? '—' : formatMoney(summary.amount)}
+              </div>
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[960px] table-fixed text-sm">
+                <colgroup>
+                  <col className="w-10" />
+                  <col className="w-[7.5rem]" />
+                  <col className="w-[11rem]" />
+                  <col className="w-[6rem]" />
+                  <col className="w-[8rem]" />
+                  <col className="w-[4.5rem]" />
+                  <col className="w-[8.5rem]" />
+                  <col className="w-[6.5rem]" />
+                  <col />
+                </colgroup>
+                <thead>
+                  <tr className="border-b border-line text-right text-ink-soft">
+                    <th className="pb-3 pl-2 text-center font-medium">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        ref={(el) => {
+                          if (el) el.indeterminate = someVisibleSelected
+                        }}
+                        onChange={toggleAllVisible}
+                        aria-label="انتخاب همه"
+                      />
+                    </th>
+                    <th className="pb-3 font-medium">سفارش</th>
+                    <th className="pb-3 font-medium">خریدار</th>
+                    <th className="pb-3 font-medium">منبع</th>
+                    <th className="pb-3 font-medium">ثبت‌کننده</th>
+                    <th className="pb-3 font-medium">اقلام</th>
+                    <th className="pb-3 font-medium">مبلغ</th>
+                    <th className="pb-3 font-medium">وضعیت</th>
+                    <th className="pb-3 font-medium">عملیات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((order) => {
+                    const checked = selectedIds.includes(order.id)
+                    const buyerName =
+                      [order.buyer_first_name, order.buyer_last_name]
+                        .filter(Boolean)
+                        .join(' ') || 'بدون نام'
+                    return (
+                      <tr
+                        key={order.id}
+                        className={`cursor-pointer border-b border-line/60 last:border-0 hover:bg-mist/50 ${
+                          checked ? 'bg-sage/5' : ''
+                        }`}
+                        onClick={() => navigate(`/orders/${order.id}`)}
+                      >
+                        <td
+                          className="py-3.5 pl-2 text-center align-middle"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          #{toFaDigits(order.store_order_number)}
-                        </Link>
-                        <div className="mt-0.5 text-xs leading-5 text-ink-soft">
-                          {formatDate(order.created_at)}
-                        </div>
-                      </td>
-                      <td className="py-3.5 align-middle">
-                        <div className="truncate leading-6" title={buyerName}>
-                          {buyerName}
-                        </div>
-                        <div
-                          className="mt-0.5 truncate text-xs leading-5 text-ink-soft"
-                          title={order.buyer_phone || undefined}
-                        >
-                          <bdi dir="ltr">{order.buyer_phone || '—'}</bdi>
-                        </div>
-                        {order.city ? (
-                          <div className="mt-0.5 truncate text-xs leading-5 text-ink-soft">
-                            {order.city}
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleOne(order.id)}
+                            aria-label={`انتخاب سفارش ${order.store_order_number}`}
+                          />
+                        </td>
+                        <td className="py-3.5 align-middle">
+                          <Link
+                            to={`/orders/${order.id}`}
+                            className="font-semibold text-sage hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            #{toFaDigits(order.store_order_number)}
+                          </Link>
+                          <div className="mt-0.5 text-xs leading-5 text-ink-soft">
+                            {formatDate(order.created_at)}
                           </div>
-                        ) : null}
-                      </td>
-                      <td className="py-3.5 align-middle whitespace-nowrap">
-                        {sourceLabel[order.source] ?? order.source}
-                      </td>
-                      <td className="py-3.5 align-middle">
-                        {toFaDigits(orderItemCount(order))}
-                      </td>
-                      <td className="py-3.5 align-middle whitespace-nowrap">
-                        {formatMoney(order.total_price)}
-                      </td>
-                      <td className="py-3.5 align-middle">
-                        <Badge
-                          tone={
-                            order.status === 'DRAFT'
-                              ? 'warn'
-                              : order.status === 'CONFIRMED'
-                                ? 'success'
-                                : order.status === 'CANCELLED'
-                                  ? 'danger'
-                                  : 'info'
-                          }
+                        </td>
+                        <td className="py-3.5 align-middle">
+                          <div className="truncate leading-6" title={buyerName}>
+                            {buyerName}
+                          </div>
+                          <div
+                            className="mt-0.5 truncate text-xs leading-5 text-ink-soft"
+                            title={order.buyer_phone || undefined}
+                          >
+                            <bdi dir="ltr">{order.buyer_phone || '—'}</bdi>
+                          </div>
+                          {order.city ? (
+                            <div className="mt-0.5 truncate text-xs leading-5 text-ink-soft">
+                              {order.city}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="py-3.5 align-middle whitespace-nowrap">
+                          {sourceLabel[order.source] ?? order.source}
+                        </td>
+                        <td className="py-3.5 align-middle">
+                          <div className="truncate" title={formatUserName(order.created_by)}>
+                            {formatUserName(order.created_by)}
+                          </div>
+                        </td>
+                        <td className="py-3.5 align-middle">
+                          {toFaDigits(orderItemCount(order))}
+                        </td>
+                        <td className="py-3.5 align-middle whitespace-nowrap">
+                          {formatMoney(order.total_price)}
+                        </td>
+                        <td className="py-3.5 align-middle">
+                          <Badge
+                            tone={
+                              order.status === 'DRAFT'
+                                ? 'warn'
+                                : order.status === 'CONFIRMED'
+                                  ? 'success'
+                                  : order.status === 'CANCELLED'
+                                    ? 'danger'
+                                    : 'info'
+                            }
+                          >
+                            {orderStatusLabel[order.status]}
+                          </Badge>
+                        </td>
+                        <td
+                          className="py-3.5 align-middle"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          {orderStatusLabel[order.status]}
-                        </Badge>
-                      </td>
-                      <td
-                        className="py-3.5 align-middle"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          {canConfirm && order.status === 'DRAFT' ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {canConfirm && order.status === 'DRAFT' ? (
+                              <Button
+                                className="px-3 py-1.5 text-xs"
+                                disabled={busyId === order.id || bulkBusy}
+                                onClick={() => confirmOne(order)}
+                              >
+                                {busyId === order.id && confirmMutation.isPending
+                                  ? '…'
+                                  : 'تأیید'}
+                              </Button>
+                            ) : null}
                             <Button
+                              variant="danger"
                               className="px-3 py-1.5 text-xs"
                               disabled={busyId === order.id || bulkBusy}
-                              onClick={() => confirmOne(order)}
+                              onClick={() => deleteOne(order)}
                             >
-                              {busyId === order.id && confirmMutation.isPending
-                                ? '…'
-                                : 'تأیید'}
+                              حذف
                             </Button>
-                          ) : null}
-                          <Button
-                            variant="danger"
-                            className="px-3 py-1.5 text-xs"
-                            disabled={busyId === order.id || bulkBusy}
-                            onClick={() => deleteOne(order)}
-                          >
-                            حذف
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-line bg-mist/40 font-semibold">
-                  <td className="py-3.5" colSpan={4}>
-                    جمع فیلترشده
-                  </td>
-                  <td className="py-3.5">{toFaDigits(summary.items)}</td>
-                  <td className="py-3.5">
-                    {summary.amount === null ? '—' : formatMoney(summary.amount)}
-                  </td>
-                  <td className="py-3.5" colSpan={2}>
-                    {toFaDigits(summary.count)} سفارش
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-line bg-mist/40 font-semibold">
+                    <td className="py-3.5" colSpan={5}>
+                      جمع فیلترشده
+                    </td>
+                    <td className="py-3.5">{toFaDigits(summary.items)}</td>
+                    <td className="py-3.5">
+                      {summary.amount === null ? '—' : formatMoney(summary.amount)}
+                    </td>
+                    <td className="py-3.5" colSpan={2}>
+                      {toFaDigits(summary.count)} سفارش
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </>
         )}
       </Panel>
     </div>

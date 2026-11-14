@@ -21,8 +21,16 @@ class OrderItemSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "total_price"]
 
 
+class OrderCreatedBySerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    username = serializers.CharField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True)
+    created_by = OrderCreatedBySerializer(read_only=True)
 
     class Meta:
         model = Order
@@ -42,6 +50,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "processing_status",
             "raw_input",
             "source",
+            "created_by",
             "items",
             "created_at",
             "updated_at",
@@ -53,6 +62,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "total_price",
             "status",
             "processing_status",
+            "created_by",
             "created_at",
             "updated_at",
         ]
@@ -90,6 +100,9 @@ class OrderSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop("items")
+        request = self.context.get("request")
+        if request and getattr(request.user, "is_authenticated", False):
+            validated_data["created_by"] = request.user
         order = Order.objects.create(**validated_data)
 
         created_items = []

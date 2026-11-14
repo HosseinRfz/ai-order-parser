@@ -182,6 +182,7 @@ def create_draft_order_from_extracted(
     prepared_items,
     raw_text,
     source="AI",
+    created_by=None,
 ):
     order = Order.objects.create(
         organization=organization,
@@ -195,6 +196,7 @@ def create_draft_order_from_extracted(
         processing_status=Order.ProcessingStatus.COMPLETED,
         raw_input=raw_text,
         source=source,
+        created_by=created_by,
     )
 
     created_items = [
@@ -214,7 +216,13 @@ def create_draft_order_from_extracted(
     return order
 
 
-def build_orders_from_extraction(*, organization, raw_text, extracted_payload):
+def build_orders_from_extraction(
+    *,
+    organization,
+    raw_text,
+    extracted_payload,
+    created_by=None,
+):
     """
     Normalize AI output, match products, and create draft orders.
     Returns list of {order, data} dicts.
@@ -231,6 +239,7 @@ def build_orders_from_extraction(*, organization, raw_text, extracted_payload):
             prepared_items=prepared_items,
             raw_text=raw_text,
             source="AI",
+            created_by=created_by,
         )
         created.append({"order": order, "data": matched})
 

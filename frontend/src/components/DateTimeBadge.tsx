@@ -7,6 +7,12 @@ const datePartsFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   day: 'numeric',
 })
 
+const shortDateFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+})
+
 const timeFormatter = new Intl.DateTimeFormat('fa-IR', {
   hour: '2-digit',
   minute: '2-digit',
@@ -22,11 +28,16 @@ function formatPersianDate(date: Date) {
       .map((part) => [part.type, part.value]),
   ) as Record<string, string>
 
-  // روز هفته، چندم ماه، چه ماهی، چه سالی
   return `${parts.weekday}، ${parts.day} ${parts.month} ${parts.year}`
 }
 
-export function DateTimeBadge({ className = '' }: { className?: string }) {
+export function DateTimeBadge({
+  variant = 'panel',
+  className = '',
+}: {
+  variant?: 'panel' | 'sidebar' | 'header' | 'auth'
+  className?: string
+}) {
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -34,18 +45,45 @@ export function DateTimeBadge({ className = '' }: { className?: string }) {
     return () => window.clearInterval(id)
   }, [])
 
-  return (
-    <div
-      className={`fixed top-4 left-4 z-50 ${className}`}
-      aria-live="polite"
-      title="تاریخ و ساعت"
-    >
-      <div className="rounded-2xl border border-line/80 bg-panel/90 px-3.5 py-2.5 text-ink shadow-[0_12px_40px_rgba(11,31,36,0.14)] backdrop-blur dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
-        <p className="text-sm font-bold tabular-nums tracking-wide" dir="ltr">
+  if (variant === 'sidebar') {
+    return (
+      <div className={`rounded-xl border border-white/10 bg-white/5 px-3 py-2 ${className}`} aria-live="polite">
+        <p className="text-sm font-bold tabular-nums text-white" dir="ltr">
+          {timeFormatter.format(now)}
+        </p>
+        <p className="mt-0.5 text-[11px] leading-5 text-white/55">{formatPersianDate(now)}</p>
+      </div>
+    )
+  }
+
+  if (variant === 'header') {
+    return (
+      <div className={`min-w-0 text-left ${className}`} aria-live="polite" title={formatPersianDate(now)}>
+        <p className="text-xs font-bold tabular-nums text-ink" dir="ltr">
+          {timeFormatter.format(now)}
+        </p>
+        <p className="truncate text-[10px] text-ink-soft">{shortDateFormatter.format(now)}</p>
+      </div>
+    )
+  }
+
+  if (variant === 'auth') {
+    return (
+      <div className={`mb-4 text-center ${className}`} aria-live="polite">
+        <p className="text-sm font-bold tabular-nums text-ink" dir="ltr">
           {timeFormatter.format(now)}
         </p>
         <p className="mt-0.5 text-xs text-ink-soft">{formatPersianDate(now)}</p>
       </div>
+    )
+  }
+
+  return (
+    <div className={`rounded-xl border border-line/80 bg-panel/90 px-3 py-2 ${className}`} aria-live="polite">
+      <p className="text-sm font-bold tabular-nums text-ink" dir="ltr">
+        {timeFormatter.format(now)}
+      </p>
+      <p className="mt-0.5 text-xs text-ink-soft">{formatPersianDate(now)}</p>
     </div>
   )
 }

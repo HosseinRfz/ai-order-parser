@@ -16,6 +16,7 @@ class OrderAdmin(admin.ModelAdmin):
         "buyer_first_name",
         "buyer_phone",
         "city",
+        "created_by",
         "total_price",
         "status",
         "processing_status",

@@ -36,6 +36,28 @@ export function IntakePage() {
     message: string
     orders: ExtractedCreatedOrder[]
   } | null>(null)
+  const [pasteBusy, setPasteBusy] = useState(false)
+
+  async function pasteFromClipboard() {
+    setError('')
+    setPasteBusy(true)
+    try {
+      if (!navigator.clipboard?.readText) {
+        setError('دسترسی به کلیپ‌بورد در این مرورگر پشتیبانی نمی‌شود.')
+        return
+      }
+      const text = (await navigator.clipboard.readText()).trim()
+      if (!text) {
+        setError('کلیپ‌بورد خالی است.')
+        return
+      }
+      setRawText((prev) => (prev.trim() ? `${prev.trim()}\n\n${text}` : text))
+    } catch {
+      setError('خواندن کلیپ‌بورد ممکن نشد. اجازهٔ دسترسی را بررسی کنید.')
+    } finally {
+      setPasteBusy(false)
+    }
+  }
 
   function pickFile(next: File | null) {
     if (!next) {
@@ -243,14 +265,25 @@ export function IntakePage() {
                 شود، برای هرکدام پیش‌نویس جدا ساخته می‌شود.
               </p>
               {error ? <ErrorBanner message={error} /> : null}
+              <div className="flex items-end justify-between gap-3">
+                <span className="text-sm font-medium text-ink-soft">متن خام</span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="shrink-0 px-3 py-2 text-xs"
+                  disabled={pasteBusy || busy}
+                  onClick={pasteFromClipboard}
+                >
+                  {pasteBusy ? 'در حال خواندن…' : 'چسباندن از کلیپ‌بورد'}
+                </Button>
+              </div>
               <Textarea
-                label="متن خام"
                 rows={12}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 placeholder={`سفارش ۱: علی رضایی ۰۹۱۲… یک لپ‌تاپ\nسفارش ۲: سارا احمدی ۰۹۱۳… دو ماوس`}
               />
-              <Button type="submit" disabled={busy} className="w-full">
+              <Button type="submit" disabled={busy || !rawText.trim()} className="w-full">
                 {busy ? 'در حال ثبت…' : 'ثبت سفارش'}
               </Button>
             </form>

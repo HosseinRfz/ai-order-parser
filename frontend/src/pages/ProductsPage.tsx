@@ -137,63 +137,121 @@ export function ProductsPage() {
             action={canManage ? <Button onClick={openCreate}>افزودن محصول</Button> : undefined}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-sm">
-              <thead>
-                <tr className="border-b border-line text-right text-ink-soft">
-                  <th className="pb-3 font-medium">نام</th>
-                  <th className="pb-3 font-medium">SKU</th>
-                  <th className="pb-3 font-medium">قیمت (ریال)</th>
-                  <th className="pb-3 font-medium">وضعیت</th>
-                  {canManage ? <th className="pb-3 font-medium">عملیات</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((product) => (
-                  <tr key={product.id} className="border-b border-line/60 last:border-0">
-                    <td className="py-3">
-                      <div className="font-semibold">{product.name}</div>
+          <>
+            <div className="space-y-3 md:hidden">
+              {products.map((product) => (
+                <div
+                  key={product.id}
+                  className="rounded-xl border border-line/80 bg-mist/30 p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold">{product.name}</p>
                       {product.description ? (
-                        <div className="text-xs text-ink-soft line-clamp-1">{product.description}</div>
+                        <p className="mt-0.5 text-xs text-ink-soft line-clamp-2">
+                          {product.description}
+                        </p>
                       ) : null}
-                    </td>
-                    <td className="py-3" dir="ltr">
-                      {product.sku || '—'}
-                    </td>
-                    <td className="py-3">{formatMoney(product.price)}</td>
-                    <td className="py-3">
-                      <Badge tone={product.is_active ? 'success' : 'neutral'}>
-                        {product.is_active ? 'فعال' : 'غیرفعال'}
-                      </Badge>
-                    </td>
-                    {canManage ? (
-                      <td className="py-3">
-                        <div className="flex gap-2">
-                          <Button variant="ghost" onClick={() => openEdit(product)}>
-                            ویرایش
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            className="!text-danger"
-                            onClick={async () => {
-                              if (!confirm(`حذف «${product.name}»؟`)) return
-                              try {
-                                await deleteMutation.mutateAsync(product.id)
-                              } catch (err) {
-                                alert(err instanceof ApiError ? err.message : 'حذف ناموفق بود.')
-                              }
-                            }}
-                          >
-                            حذف
-                          </Button>
-                        </div>
-                      </td>
-                    ) : null}
+                    </div>
+                    <Badge tone={product.is_active ? 'success' : 'neutral'}>
+                      {product.is_active ? 'فعال' : 'غیرفعال'}
+                    </Badge>
+                  </div>
+                  <p className="mt-2 text-sm">{formatMoney(product.price)}</p>
+                  <p className="mt-0.5 text-xs text-ink-soft" dir="ltr">
+                    {product.sku || '—'}
+                  </p>
+                  {canManage ? (
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-line/60 pt-3">
+                      <Button
+                        variant="secondary"
+                        className="px-3 py-1.5 text-xs"
+                        onClick={() => openEdit(product)}
+                      >
+                        ویرایش
+                      </Button>
+                      <Button
+                        variant="danger"
+                        className="px-3 py-1.5 text-xs"
+                        onClick={async () => {
+                          if (!confirm(`حذف «${product.name}»؟`)) return
+                          try {
+                            await deleteMutation.mutateAsync(product.id)
+                          } catch (err) {
+                            alert(err instanceof ApiError ? err.message : 'حذف ناموفق بود.')
+                          }
+                        }}
+                      >
+                        حذف
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[640px] text-sm">
+                <thead>
+                  <tr className="border-b border-line text-right text-ink-soft">
+                    <th className="pb-3 font-medium">نام</th>
+                    <th className="pb-3 font-medium">SKU</th>
+                    <th className="pb-3 font-medium">قیمت (ریال)</th>
+                    <th className="pb-3 font-medium">وضعیت</th>
+                    {canManage ? <th className="pb-3 font-medium">عملیات</th> : null}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {products.map((product) => (
+                    <tr key={product.id} className="border-b border-line/60 last:border-0">
+                      <td className="py-3">
+                        <div className="font-semibold">{product.name}</div>
+                        {product.description ? (
+                          <div className="text-xs text-ink-soft line-clamp-1">
+                            {product.description}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="py-3" dir="ltr">
+                        {product.sku || '—'}
+                      </td>
+                      <td className="py-3">{formatMoney(product.price)}</td>
+                      <td className="py-3">
+                        <Badge tone={product.is_active ? 'success' : 'neutral'}>
+                          {product.is_active ? 'فعال' : 'غیرفعال'}
+                        </Badge>
+                      </td>
+                      {canManage ? (
+                        <td className="py-3">
+                          <div className="flex gap-2">
+                            <Button variant="ghost" onClick={() => openEdit(product)}>
+                              ویرایش
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              className="!text-danger"
+                              onClick={async () => {
+                                if (!confirm(`حذف «${product.name}»؟`)) return
+                                try {
+                                  await deleteMutation.mutateAsync(product.id)
+                                } catch (err) {
+                                  alert(
+                                    err instanceof ApiError ? err.message : 'حذف ناموفق بود.',
+                                  )
+                                }
+                              }}
+                            >
+                              حذف
+                            </Button>
+                          </div>
+                        </td>
+                      ) : null}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         <p className="mt-4 text-xs text-ink-soft">{toFaDigits(products.length)} محصول</p>
       </Panel>

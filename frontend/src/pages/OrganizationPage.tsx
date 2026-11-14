@@ -403,24 +403,22 @@ export function OrganizationPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           {canEditRole ? (
                             <>
-                              <label className="flex items-center gap-2">
-                                <span className="text-xs text-ink-soft">نقش</span>
-                                <select
-                                  className="rounded-xl border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-sage focus:ring-4 focus:ring-sage/15"
-                                  value={roleDrafts[m.id] ?? m.role}
-                                  disabled={busyMemberId === m.id}
-                                  onChange={(e) => {
-                                    const nextRole = e.target.value as MembershipRole
-                                    setRoleDrafts((prev) => ({ ...prev, [m.id]: nextRole }))
-                                  }}
-                                >
-                                  {canEditOtherOwner ? (
-                                    <option value="OWNER">مالک</option>
-                                  ) : null}
-                                  <option value="ADMIN">مدیر</option>
-                                  <option value="STAFF">کارمند</option>
-                                </select>
-                              </label>
+                              <Select
+                                className="!mx-0 w-36 !max-w-none"
+                                label="نقش"
+                                value={roleDrafts[m.id] ?? m.role}
+                                disabled={busyMemberId === m.id}
+                                onChange={(e) => {
+                                  const nextRole = e.target.value as MembershipRole
+                                  setRoleDrafts((prev) => ({ ...prev, [m.id]: nextRole }))
+                                }}
+                              >
+                                {canEditOtherOwner ? (
+                                  <option value="OWNER">مالک</option>
+                                ) : null}
+                                <option value="ADMIN">مدیر</option>
+                                <option value="STAFF">کارمند</option>
+                              </Select>
                               <Button
                                 className="px-3 py-1.5 text-xs"
                                 disabled={

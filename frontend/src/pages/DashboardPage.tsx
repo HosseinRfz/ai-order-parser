@@ -3,7 +3,14 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { orderApi, productApi } from '../api'
 import { useOrg } from '../context/OrgContext'
-import { formatDate, formatMoney, orderStatusLabel, sourceLabel, toFaDigits } from '../lib/format'
+import {
+  formatDate,
+  formatMoney,
+  formatUserName,
+  orderStatusLabel,
+  sourceLabel,
+  toFaDigits,
+} from '../lib/format'
 import { Badge, Button, EmptyState, PageHeader, Panel, Spinner } from '../components/ui'
 
 export function DashboardPage() {
@@ -92,13 +99,51 @@ export function DashboardPage() {
               }
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] text-sm">
+            <>
+            <div className="space-y-3 md:hidden">
+              {recent.map((order) => (
+                <Link
+                  key={order.id}
+                  to={`/orders/${order.id}`}
+                  className="block rounded-xl border border-line/80 bg-mist/30 p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-sage">
+                      #{toFaDigits(order.store_order_number)}
+                    </span>
+                    <Badge
+                      tone={
+                        order.status === 'DRAFT'
+                          ? 'warn'
+                          : order.status === 'CONFIRMED'
+                            ? 'success'
+                            : 'neutral'
+                      }
+                    >
+                      {orderStatusLabel[order.status]}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 truncate text-sm">
+                    {[order.buyer_first_name, order.buyer_last_name].filter(Boolean).join(' ') ||
+                      '—'}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-soft">
+                    {sourceLabel[order.source] ?? order.source} · {formatDate(order.created_at)}
+                    {order.created_by ? ` · ${formatUserName(order.created_by)}` : ''}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">{formatMoney(order.total_price)}</p>
+                </Link>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr className="border-b border-line text-right text-ink-soft">
                     <th className="pb-3 font-medium">شناسه</th>
                     <th className="pb-3 font-medium">خریدار</th>
                     <th className="pb-3 font-medium">منبع</th>
+                    <th className="pb-3 font-medium">ثبت‌کننده</th>
                     <th className="pb-3 font-medium">وضعیت</th>
                     <th className="pb-3 font-medium">مبلغ</th>
                   </tr>
@@ -107,17 +152,35 @@ export function DashboardPage() {
                   {recent.map((order) => (
                     <tr key={order.id} className="border-b border-line/60 last:border-0">
                       <td className="py-3">
-                        <Link to={`/orders/${order.id}`} className="font-semibold text-sage hover:underline">
+                        <Link
+                          to={`/orders/${order.id}`}
+                          className="font-semibold text-sage hover:underline"
+                        >
                           #{toFaDigits(order.store_order_number)}
                         </Link>
                         <div className="text-xs text-ink-soft">{formatDate(order.created_at)}</div>
                       </td>
                       <td className="py-3">
-                        {[order.buyer_first_name, order.buyer_last_name].filter(Boolean).join(' ') || '—'}
+                        {[order.buyer_first_name, order.buyer_last_name]
+                          .filter(Boolean)
+                          .join(' ') || '—'}
                       </td>
                       <td className="py-3">{sourceLabel[order.source] ?? order.source}</td>
                       <td className="py-3">
-                        <Badge tone={order.status === 'DRAFT' ? 'warn' : order.status === 'CONFIRMED' ? 'success' : 'neutral'}>
+                        <div className="truncate" title={formatUserName(order.created_by)}>
+                          {formatUserName(order.created_by)}
+                        </div>
+                      </td>
+                      <td className="py-3">
+                        <Badge
+                          tone={
+                            order.status === 'DRAFT'
+                              ? 'warn'
+                              : order.status === 'CONFIRMED'
+                                ? 'success'
+                                : 'neutral'
+                          }
+                        >
                           {orderStatusLabel[order.status]}
                         </Badge>
                       </td>
@@ -127,6 +190,7 @@ export function DashboardPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </Panel>
 
@@ -171,7 +235,7 @@ function Stat({
   }[accent]
 
   return (
-    <div className="rounded-2xl border border-line/80 bg-panel/80 p-5">
+    <div className="rounded-2xl border border-white/40 bg-panel/70 p-5 shadow-[0_12px_40px_rgba(11,31,36,0.06)] backdrop-blur-xl dark:border-white/10 dark:shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
       <div className={`mb-3 h-1.5 w-10 rounded-full ${bar}`} />
       <p className="text-sm text-ink-soft">{label}</p>
       <p className="mt-1 text-3xl font-extrabold tracking-tight">{value}</p>

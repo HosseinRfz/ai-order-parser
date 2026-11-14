@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import { DateTimeBadge } from '../components/DateTimeBadge'
 import { Button, ErrorBanner, Input } from '../components/ui'
 
 export function LoginPage() {
@@ -86,21 +87,15 @@ export function AuthLayout({
         />
       </div>
 
-      <div className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-10 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="hidden lg:block">
-          <p className="mb-4 text-sm font-semibold tracking-[0.2em] text-sage">ORDERPARSE</p>
-          <h1 className="max-w-xl text-5xl font-extrabold leading-[1.15] text-ink">
-            سفارشات خود را هوشمند مدیریت کنید
-          </h1>
-        </div>
-
-        <div className="rounded-[28px] border border-line/80 bg-panel/90 p-6 shadow-[0_30px_80px_rgba(11,31,36,0.08)] backdrop-blur dark:shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:p-8">
-          <div className="mb-6 lg:hidden">
-            <p className="text-sm font-bold text-sage">OrderParse</p>
+      <div className="relative flex min-h-screen items-center justify-center px-4 pt-10 pb-28">
+        <div className="w-full max-w-[18.5rem] -translate-y-8 sm:max-w-sm">
+          <DateTimeBadge variant="auth" />
+          <div className="rounded-2xl border border-white/40 bg-panel/60 p-4 shadow-[0_20px_50px_rgba(11,31,36,0.08)] backdrop-blur-xl dark:border-white/10 dark:shadow-[0_20px_50px_rgba(0,0,0,0.35)] sm:p-5">
+          <p className="mb-3 text-xs font-bold text-sage sm:text-sm">OrderParse</p>
+          <h2 className="text-xl font-extrabold text-ink sm:text-2xl">{title}</h2>
+          <p className="mt-1.5 text-xs leading-6 text-ink-soft sm:text-sm sm:leading-7">{subtitle}</p>
+          <div className="mt-4 sm:mt-5">{children}</div>
           </div>
-          <h2 className="text-2xl font-extrabold text-ink">{title}</h2>
-          <p className="mt-2 text-sm leading-7 text-ink-soft">{subtitle}</p>
-          <div className="mt-6">{children}</div>
         </div>
       </div>
     </div>
