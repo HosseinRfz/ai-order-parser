@@ -17,6 +17,7 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
     buyer_first_name: initial?.buyer_first_name ?? '',
     buyer_last_name: initial?.buyer_last_name ?? '',
     buyer_phone: initial?.buyer_phone ?? '',
+    city: initial?.city ?? '',
     postal_code: initial?.postal_code ?? '',
     address: initial?.address ?? '',
   })
@@ -94,6 +95,11 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
           value={buyer.buyer_phone}
           onChange={(e) => setBuyer((b) => ({ ...b, buyer_phone: e.target.value }))}
           dir="ltr"
+        />
+        <Input
+          label="شهر"
+          value={buyer.city}
+          onChange={(e) => setBuyer((b) => ({ ...b, city: e.target.value }))}
         />
         <Input
           label="کد پستی"

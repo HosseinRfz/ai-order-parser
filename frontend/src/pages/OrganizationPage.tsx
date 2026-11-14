@@ -60,6 +60,8 @@ export function OrganizationPage() {
   const [createError, setCreateError] = useState('')
   const [createSuccess, setCreateSuccess] = useState('')
   const [creating, setCreating] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
   const orgSuccessTimer = useRef<number | null>(null)
   const teamSuccessTimer = useRef<number | null>(null)
   const memberSuccessTimer = useRef<number | null>(null)
@@ -565,6 +567,61 @@ export function OrganizationPage() {
           )}
         </Panel>
       </div>
+      ) : null}
+
+      {!createOpen && role === 'OWNER' && organization ? (
+        <Panel className="mt-6 border-danger/25">
+          <h2 className="text-lg font-bold text-danger">حذف فروشگاه</h2>
+          <p className="mt-2 text-sm leading-7 text-ink-soft">
+            با حذف فروشگاه «{organization.name}»، همه سفارش‌ها، محصولات، اعضا و یکپارچه‌سازی‌های
+            مرتبط برای همیشه پاک می‌شوند. این کار قابل بازگشت نیست.
+          </p>
+          {deleteError ? (
+            <div className="mt-3">
+              <ErrorBanner message={deleteError} />
+            </div>
+          ) : null}
+          <div className="mt-4">
+            <Button
+              type="button"
+              variant="danger"
+              disabled={deleting}
+              onClick={async () => {
+                const ok = window.confirm(
+                  `فروشگاه «${organization.name}» حذف شود؟ همه داده‌های مرتبط پاک می‌شوند و قابل بازگشت نیست.`,
+                )
+                if (!ok) return
+                setDeleteError('')
+                setDeleting(true)
+                const deletedId = organization.id
+                try {
+                  await orgApi.remove(deletedId)
+                  await queryClient.invalidateQueries({ queryKey: ['orders', deletedId] })
+                  await queryClient.invalidateQueries({ queryKey: ['products', deletedId] })
+                  await queryClient.invalidateQueries({
+                    queryKey: ['memberships', deletedId],
+                  })
+                  await refreshOrgs()
+                  const remaining = organizations.filter((o) => o.id !== deletedId)
+                  if (remaining.length) {
+                    setOrganizationId(remaining[0].id)
+                    setCreateOpen(false)
+                  } else {
+                    setCreateOpen(true)
+                  }
+                } catch (err) {
+                  setDeleteError(
+                    err instanceof ApiError ? err.message : 'حذف فروشگاه ناموفق بود.',
+                  )
+                } finally {
+                  setDeleting(false)
+                }
+              }}
+            >
+              {deleting ? 'در حال حذف…' : 'حذف این فروشگاه'}
+            </Button>
+          </div>
+        </Panel>
       ) : null}
     </div>
   )

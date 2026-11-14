@@ -32,18 +32,30 @@ export function clearTokens() {
   localStorage.removeItem(REFRESH_KEY)
 }
 
+function joinMessages(value: unknown): string | undefined {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    const parts = value.filter((item): item is string => typeof item === 'string')
+    return parts.length ? parts.join('، ') : undefined
+  }
+  return undefined
+}
+
 function extractErrorMessage(body: unknown): string | undefined {
   if (!body || typeof body !== 'object') return undefined
   const data = body as Record<string, unknown>
 
   if (typeof data.detail === 'string') return data.detail
+  const nonField = joinMessages(data.non_field_errors)
+  if (nonField) return nonField
   if (typeof data.error === 'string') return data.error
   if (typeof data.message === 'string') return data.message
 
   const parts: string[] = []
   for (const [key, value] of Object.entries(data)) {
-    if (typeof value === 'string') parts.push(`${key}: ${value}`)
-    else if (Array.isArray(value)) parts.push(`${key}: ${value.join('، ')}`)
+    if (key === 'non_field_errors') continue
+    const text = joinMessages(value)
+    if (text) parts.push(key === 'password' || key === 'current_password' ? text : `${key}: ${text}`)
   }
   return parts.length ? parts.join(' | ') : undefined
 }

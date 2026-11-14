@@ -55,9 +55,11 @@ export type Order = {
   id: number
   organization: number
   store_order_number: number
+  source_order_number: string
   buyer_first_name: string
   buyer_last_name: string
   buyer_phone: string
+  city: string
   postal_code: string
   address: string
   total_price: string | null
@@ -92,6 +94,7 @@ export type ExtractedOrderData = {
   buyer_first_name?: string
   buyer_last_name?: string
   buyer_phone?: string
+  city?: string
   postal_code?: string
   address?: string
   items?: ExtractedItem[]
@@ -149,6 +152,7 @@ export type OrderFormValues = {
   buyer_first_name: string
   buyer_last_name: string
   buyer_phone: string
+  city: string
   postal_code: string
   address: string
   items: Array<{

@@ -16,6 +16,7 @@ import { OrderDetailPage } from './pages/OrderDetailPage'
 import { ProductsPage } from './pages/ProductsPage'
 import { IntakePage } from './pages/IntakePage'
 import { OrganizationPage } from './pages/OrganizationPage'
+import { AccountPage } from './pages/AccountPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -56,6 +57,7 @@ export default function App() {
                   <Route path="/products" element={<ProductsPage />} />
                   <Route path="/intake" element={<IntakePage />} />
                   <Route path="/store" element={<OrganizationPage />} />
+                  <Route path="/account" element={<AccountPage />} />
                 </Route>
               </Route>
 

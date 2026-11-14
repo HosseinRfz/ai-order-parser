@@ -130,3 +130,85 @@ class AuthenticationTests(APITestCase):
 
         with self.assertRaises(Exception):
             RefreshToken(str(refresh))
+
+    def test_user_can_update_profile(self):
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.patch(
+            "/api/v1/auth/me/",
+            {
+                "first_name": "Hossein",
+                "last_name": "Raeofi",
+                "email": "hossein@example.com",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Hossein")
+        self.assertEqual(self.user.last_name, "Raeofi")
+        self.assertEqual(self.user.email, "hossein@example.com")
+
+    def test_password_change_requires_current_password(self):
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.patch(
+            "/api/v1/auth/me/",
+            {"new_password": "AnotherPass123!"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_user_can_change_password(self):
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.patch(
+            "/api/v1/auth/me/",
+            {
+                "current_password": self.user_data["password"],
+                "new_password": "AnotherPass123!",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("AnotherPass123!"))
+
+    def test_user_can_delete_account(self):
+        self.client.force_authenticate(user=self.user)
+        user_id = self.user.id
+
+        response = self.client.delete(
+            "/api/v1/auth/me/",
+            {"password": self.user_data["password"]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(User.objects.filter(id=user_id).exists())
+
+    def test_sole_owner_cannot_delete_account(self):
+        from apps.organizations.models import Membership, Organization
+
+        organization = Organization.objects.create(
+            name="Solo Store",
+            created_by=self.user,
+        )
+        Membership.objects.create(
+            user=self.user,
+            organization=organization,
+            role=Membership.Role.OWNER,
+        )
+
+        self.client.force_authenticate(user=self.user)
+        response = self.client.delete(
+            "/api/v1/auth/me/",
+            {"password": self.user_data["password"]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(User.objects.filter(id=self.user.id).exists())

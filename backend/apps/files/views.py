@@ -63,6 +63,7 @@ class OrderFileUploadView(APIView):
                             buyer_first_name=order_data["buyer_first_name"],
                             buyer_last_name=order_data["buyer_last_name"],
                             buyer_phone=order_data["buyer_phone"],
+                            city=order_data.get("city") or "",
                             status=Order.Status.DRAFT,
                             processing_status=(Order.ProcessingStatus.COMPLETED),
                             source="CSV",

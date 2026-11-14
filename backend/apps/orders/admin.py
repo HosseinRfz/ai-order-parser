@@ -15,6 +15,7 @@ class OrderAdmin(admin.ModelAdmin):
         "organization",
         "buyer_first_name",
         "buyer_phone",
+        "city",
         "total_price",
         "status",
         "processing_status",
@@ -25,12 +26,15 @@ class OrderAdmin(admin.ModelAdmin):
         "status",
         "processing_status",
         "source",
+        "city",
     )
 
     search_fields = (
         "buyer_first_name",
         "buyer_last_name",
         "buyer_phone",
+        "city",
+        "address",
     )
 
     inlines = [OrderItemInline]

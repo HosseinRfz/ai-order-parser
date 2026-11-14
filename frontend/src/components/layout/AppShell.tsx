@@ -10,6 +10,7 @@ const links = [
   { to: '/intake', label: 'ثبت سفارشات' },
   { to: '/products', label: 'محصولات' },
   { to: '/store', label: 'فروشگاه' },
+  { to: '/account', label: 'حساب کاربری' },
 ]
 
 export function AppShell() {
@@ -89,6 +90,13 @@ export function AppShell() {
               <Button
                 variant="ghost"
                 className="mt-3 w-full !text-white/80 hover:!bg-white/10"
+                onClick={() => navigate('/account')}
+              >
+                تنظیمات حساب
+              </Button>
+              <Button
+                variant="ghost"
+                className="mt-1 w-full !text-white/80 hover:!bg-white/10"
                 onClick={async () => {
                   await logout()
                   navigate('/login')

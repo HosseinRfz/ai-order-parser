@@ -27,6 +27,17 @@ export const authApi = {
 
   me: () => apiRequest<User>('/auth/me/'),
 
+  updateMe: (payload: {
+    email?: string
+    first_name?: string
+    last_name?: string
+    current_password?: string
+    new_password?: string
+  }) => apiRequest<User>('/auth/me/', { method: 'PATCH', body: payload }),
+
+  deleteMe: (payload: { password: string; refresh?: string }) =>
+    apiRequest<void>('/auth/me/', { method: 'DELETE', body: payload }),
+
   logout: (refresh: string) =>
     apiRequest<{ detail: string }>('/auth/logout/', { method: 'POST', body: { refresh } }),
 }

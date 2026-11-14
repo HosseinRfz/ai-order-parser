@@ -61,6 +61,8 @@ export function OrderDetailPage() {
   const isDraft = order.status === 'DRAFT'
   const canEdit = isDraft
   const canConfirm = isDraft && canConfirmOrder(role)
+  const items = order.items ?? []
+  const itemCount = items.reduce((sum, item) => sum + (item.quantity || 0), 0)
 
   return (
     <div>
@@ -142,83 +144,115 @@ export function OrderDetailPage() {
           />
         </Panel>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <Panel>
-            <h2 className="mb-4 text-lg font-bold">خریدار</h2>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <Field label="نام" value={[order.buyer_first_name, order.buyer_last_name].filter(Boolean).join(' ') || '—'} />
-              <Field label="تلفن" value={order.buyer_phone || '—'} ltr />
-              <Field label="کد پستی" value={order.postal_code || '—'} ltr />
-              <div className="sm:col-span-2">
-                <Field label="آدرس" value={order.address || '—'} />
-              </div>
-            </dl>
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Panel className="lg:col-span-2">
+              <h2 className="mb-4 text-lg font-bold">اطلاعات خریدار</h2>
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                <Field label="نام" value={order.buyer_first_name || '—'} />
+                <Field label="نام خانوادگی" value={order.buyer_last_name || '—'} />
+                <Field label="تلفن" value={order.buyer_phone || '—'} ltr />
+                <Field label="شهر" value={order.city || '—'} />
+                <Field label="کد پستی" value={order.postal_code || '—'} ltr />
+                <div className="sm:col-span-2">
+                  <Field label="آدرس کامل" value={order.address || '—'} />
+                </div>
+              </dl>
+            </Panel>
 
-            <h2 className="mb-3 mt-8 text-lg font-bold">اقلام</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-sm">
-                <thead>
-                  <tr className="border-b border-line text-right text-ink-soft">
-                    <th className="pb-2 font-medium">محصول</th>
-                    <th className="pb-2 font-medium">تعداد</th>
-                    <th className="pb-2 font-medium">قیمت واحد (ریال)</th>
-                    <th className="pb-2 font-medium">جمع (ریال)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {order.items.map((item) => (
-                    <tr key={item.id ?? `${item.product_name}-${item.quantity}`} className="border-b border-line/50">
-                      <td className="py-2.5">{item.product_name}</td>
-                      <td className="py-2.5">{toFaDigits(item.quantity)}</td>
-                      <td className="py-2.5">{formatMoney(item.unit_price)}</td>
-                      <td className="py-2.5">{formatMoney(item.total_price)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-4 flex justify-between border-t border-line pt-4 text-sm">
-              <span className="text-ink-soft">جمع کل</span>
-              <strong>{formatMoney(order.total_price)}</strong>
-            </div>
+            <Panel>
+              <h2 className="mb-4 text-lg font-bold">خلاصه سفارش</h2>
+              <dl className="space-y-3 text-sm">
+                <Field label="شماره فروشگاهی" value={`#${toFaDigits(order.store_order_number)}`} />
+                <Field
+                  label="شماره منبع / فاکتور"
+                  value={order.source_order_number || '—'}
+                  ltr={Boolean(order.source_order_number)}
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-xs text-ink-soft">وضعیت سفارش</dt>
+                  <dd>
+                    <Badge tone={isDraft ? 'warn' : order.status === 'CANCELLED' ? 'danger' : 'success'}>
+                      {orderStatusLabel[order.status]}
+                    </Badge>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-xs text-ink-soft">وضعیت پردازش</dt>
+                  <dd>
+                    <Badge tone="info">{processingStatusLabel[order.processing_status]}</Badge>
+                  </dd>
+                </div>
+                <Field label="منبع ثبت" value={sourceLabel[order.source] ?? order.source} />
+                <Field label="تعداد اقلام" value={toFaDigits(itemCount)} />
+                <Field label="مبلغ کل" value={formatMoney(order.total_price)} />
+                <Field label="تاریخ ثبت" value={formatDate(order.created_at)} />
+                <Field label="آخرین به‌روزرسانی" value={formatDate(order.updated_at)} />
+              </dl>
+            </Panel>
+          </div>
+
+          <Panel>
+            <h2 className="mb-4 text-lg font-bold">اقلام سفارش</h2>
+            {items.length === 0 ? (
+              <p className="text-sm text-ink-soft">اقلامی برای این سفارش ثبت نشده است.</p>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-right text-ink-soft">
+                        <th className="pb-2 font-medium">ردیف</th>
+                        <th className="pb-2 font-medium">محصول</th>
+                        <th className="pb-2 font-medium">تعداد</th>
+                        <th className="pb-2 font-medium">قیمت واحد (ریال)</th>
+                        <th className="pb-2 font-medium">جمع (ریال)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((item, index) => (
+                        <tr
+                          key={item.id ?? `${item.product_name}-${index}`}
+                          className="border-b border-line/50"
+                        >
+                          <td className="py-2.5">{toFaDigits(index + 1)}</td>
+                          <td className="py-2.5 font-medium">{item.product_name}</td>
+                          <td className="py-2.5">{toFaDigits(item.quantity)}</td>
+                          <td className="py-2.5">{formatMoney(item.unit_price)}</td>
+                          <td className="py-2.5">{formatMoney(item.total_price)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+                  <span className="text-ink-soft">
+                    {toFaDigits(items.length)} نوع کالا · {toFaDigits(itemCount)} عدد
+                  </span>
+                  <strong className="text-base">جمع کل: {formatMoney(order.total_price)}</strong>
+                </div>
+              </>
+            )}
           </Panel>
 
           <Panel>
-            <h2 className="mb-4 text-lg font-bold">وضعیت</h2>
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span>وضعیت سفارش</span>
-                <Badge tone={isDraft ? 'warn' : 'success'}>{orderStatusLabel[order.status]}</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>پردازش</span>
-                <Badge tone="info">{processingStatusLabel[order.processing_status]}</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>منبع</span>
-                <span>{sourceLabel[order.source] ?? order.source}</span>
-              </div>
-            </div>
-
+            <h2 className="mb-4 text-lg font-bold">ورودی خام / منبع داده</h2>
             {order.raw_input ? (
-              <div className="mt-6">
-                <h3 className="mb-2 font-bold">ورودی خام</h3>
-                <pre className="max-h-64 overflow-auto rounded-xl bg-mist p-3 text-xs leading-6 whitespace-pre-wrap">
-                  {order.raw_input}
-                </pre>
-              </div>
-            ) : null}
-
-            {!isDraft ? (
-              <p className="mt-6 text-xs leading-6 text-ink-soft">
-                فقط سفارش‌های پیش‌نویس قابل ویرایش هستند. برای سفارش جدید به لیست برگردید.
+              <pre className="max-h-80 overflow-auto rounded-xl bg-mist p-4 text-xs leading-7 whitespace-pre-wrap">
+                {order.raw_input}
+              </pre>
+            ) : (
+              <p className="text-sm text-ink-soft">
+                ورودی خامی برای این سفارش ثبت نشده است (معمولاً برای سفارش‌های دستی).
               </p>
-            ) : null}
-
-            <Button variant="secondary" className="mt-6 w-full" onClick={() => navigate('/orders')}>
-              بازگشت به لیست
-            </Button>
+            )}
           </Panel>
+
+          {!isDraft ? (
+            <p className="text-xs leading-6 text-ink-soft">
+              فقط سفارش‌های پیش‌نویس قابل ویرایش هستند.
+            </p>
+          ) : null}
         </div>
       )}
     </div>
@@ -229,7 +263,7 @@ function Field({ label, value, ltr }: { label: string; value: string; ltr?: bool
   return (
     <div>
       <dt className="text-xs text-ink-soft">{label}</dt>
-      <dd className="mt-1 font-medium" dir={ltr ? 'ltr' : undefined}>
+      <dd className="mt-1 font-medium break-words" dir={ltr ? 'ltr' : undefined}>
         {value}
       </dd>
     </div>

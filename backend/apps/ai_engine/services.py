@@ -46,6 +46,7 @@ Return only a JSON object with this shape:
       "buyer_first_name": null,
       "buyer_last_name": null,
       "buyer_phone": null,
+      "city": null,
       "postal_code": null,
       "address": null,
       "items": [
@@ -64,6 +65,7 @@ Rules:
 - If there is only one order, return a single-element "orders" array.
 - Never invent missing information.
 - Use null for unknown values.
+- Put only the city/town name in "city"; put the full street address in "address".
 - Quantity must be an integer.
 - Unit price must be numeric or null.
 - Do not calculate total prices.
@@ -107,6 +109,7 @@ def normalize_extracted_orders(extracted):
             "buyer_first_name",
             "buyer_last_name",
             "buyer_phone",
+            "city",
             "address",
         )
     ):
@@ -185,6 +188,7 @@ def create_draft_order_from_extracted(
         buyer_first_name=order_data.get("buyer_first_name") or "",
         buyer_last_name=order_data.get("buyer_last_name") or "",
         buyer_phone=order_data.get("buyer_phone") or "",
+        city=order_data.get("city") or "",
         postal_code=order_data.get("postal_code") or "",
         address=order_data.get("address") or "",
         status=Order.Status.DRAFT,

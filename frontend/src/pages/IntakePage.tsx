@@ -190,7 +190,7 @@ export function IntakePage() {
                 فرمت‌های مجاز: CSV، PDF، JPG، PNG، TIFF، BMP (حداکثر ۱۰ مگابایت). اگر فایل چند
                 سفارش داشته باشد، به‌صورت جداگانه ساخته می‌شوند. برای CSV از ستون‌های{' '}
                 <code className="rounded bg-mist px-1 text-xs" dir="ltr">
-                  order_number, buyer_*, product_name, quantity, unit_price
+                  order_number, buyer_*, city, product_name, quantity, unit_price
                 </code>{' '}
                 استفاده کنید.
               </p>
@@ -251,7 +251,7 @@ export function IntakePage() {
                 placeholder={`سفارش ۱: علی رضایی ۰۹۱۲… یک لپ‌تاپ\nسفارش ۲: سارا احمدی ۰۹۱۳… دو ماوس`}
               />
               <Button type="submit" disabled={busy} className="w-full">
-                {busy ? 'در حال استخراج…' : 'استخراج با AI'}
+                {busy ? 'در حال ثبت…' : 'ثبت سفارش'}
               </Button>
             </form>
           )}
@@ -331,6 +331,10 @@ function ExtractPreview({ data }: { data: ExtractedOrderData }) {
         <div>
           <dt className="text-xs text-ink-soft">تلفن</dt>
           <dd dir="ltr">{String(data.buyer_phone ?? '—')}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-soft">شهر</dt>
+          <dd>{String(data.city ?? '—')}</dd>
         </div>
         <div className="sm:col-span-2">
           <dt className="text-xs text-ink-soft">آدرس</dt>

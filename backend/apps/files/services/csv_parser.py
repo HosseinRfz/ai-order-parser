@@ -88,6 +88,7 @@ def parse_orders_csv(file):
                 "buyer_first_name": (row.get("buyer_first_name") or "").strip(),
                 "buyer_last_name": (row.get("buyer_last_name") or "").strip(),
                 "buyer_phone": (row.get("buyer_phone") or "").strip(),
+                "city": (row.get("city") or "").strip(),
                 "items": [],
             }
 

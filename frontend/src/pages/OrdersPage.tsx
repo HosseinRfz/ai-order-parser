@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { orderApi } from '../api'
 import { ApiError } from '../api/client'
@@ -40,10 +40,12 @@ function orderItemCount(order: Order) {
 export function OrdersPage() {
   const { organization, role } = useOrg()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const orgId = organization?.id
   const canConfirm = canConfirmOrder(role)
   const [status, setStatus] = useState<'ALL' | OrderStatus>('ALL')
   const [buyer, setBuyer] = useState('')
+  const [city, setCity] = useState('')
   const [minAmount, setMinAmount] = useState('')
   const [maxAmount, setMaxAmount] = useState('')
   const [dateFrom, setDateFrom] = useState('')
@@ -86,6 +88,11 @@ export function OrdersPage() {
       })
     }
 
+    if (city.trim()) {
+      const needle = city.trim().toLowerCase()
+      list = list.filter((o) => (o.city || '').toLowerCase().includes(needle))
+    }
+
     const minRaw = parsePriceInput(minAmount)
     const maxRaw = parsePriceInput(maxAmount)
     const min = minRaw ? Number(minRaw) : null
@@ -111,7 +118,7 @@ export function OrdersPage() {
     }
 
     return [...list].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
-  }, [ordersQuery.data, status, buyer, minAmount, maxAmount, dateFrom, dateTo])
+  }, [ordersQuery.data, status, buyer, city, minAmount, maxAmount, dateFrom, dateTo])
 
   useEffect(() => {
     const visible = new Set(orders.map((o) => o.id))
@@ -168,6 +175,7 @@ export function OrdersPage() {
   function clearFilters() {
     setStatus('ALL')
     setBuyer('')
+    setCity('')
     setMinAmount('')
     setMaxAmount('')
     setDateFrom('')
@@ -301,6 +309,26 @@ export function OrdersPage() {
             value={buyer}
             onChange={(e) => setBuyer(e.target.value)}
           />
+          <Input
+            label="شهر"
+            placeholder="نام شهر"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            list="order-city-suggestions"
+          />
+          <datalist id="order-city-suggestions">
+            {[
+              ...new Set(
+                (ordersQuery.data ?? [])
+                  .map((o) => (o.city || '').trim())
+                  .filter(Boolean),
+              ),
+            ]
+              .sort((a, b) => a.localeCompare(b, 'fa'))
+              .map((name) => (
+                <option key={name} value={name} />
+              ))}
+          </datalist>
           <Input
             label="حداقل مبلغ (ریال)"
             placeholder="۱۰۰,۰۰۰"
@@ -451,11 +479,15 @@ export function OrdersPage() {
                   return (
                     <tr
                       key={order.id}
-                      className={`border-b border-line/60 last:border-0 hover:bg-mist/50 ${
+                      className={`cursor-pointer border-b border-line/60 last:border-0 hover:bg-mist/50 ${
                         checked ? 'bg-sage/5' : ''
                       }`}
+                      onClick={() => navigate(`/orders/${order.id}`)}
                     >
-                      <td className="py-3.5 pl-2 text-center align-middle">
+                      <td
+                        className="py-3.5 pl-2 text-center align-middle"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <input
                           type="checkbox"
                           checked={checked}
@@ -467,6 +499,7 @@ export function OrdersPage() {
                         <Link
                           to={`/orders/${order.id}`}
                           className="font-semibold text-sage hover:underline"
+                          onClick={(e) => e.stopPropagation()}
                         >
                           #{toFaDigits(order.store_order_number)}
                         </Link>
@@ -484,6 +517,11 @@ export function OrdersPage() {
                         >
                           <bdi dir="ltr">{order.buyer_phone || '—'}</bdi>
                         </div>
+                        {order.city ? (
+                          <div className="mt-0.5 truncate text-xs leading-5 text-ink-soft">
+                            {order.city}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="py-3.5 align-middle whitespace-nowrap">
                         {sourceLabel[order.source] ?? order.source}
@@ -509,7 +547,10 @@ export function OrdersPage() {
                           {orderStatusLabel[order.status]}
                         </Badge>
                       </td>
-                      <td className="py-3.5 align-middle">
+                      <td
+                        className="py-3.5 align-middle"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex flex-wrap items-center gap-2">
                           {canConfirm && order.status === 'DRAFT' ? (
                             <Button

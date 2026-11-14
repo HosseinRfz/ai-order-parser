@@ -41,6 +41,7 @@ class Order(models.Model):
     buyer_last_name = models.CharField(max_length=100, blank=True)
     buyer_phone = models.CharField(max_length=20, blank=True)
 
+    city = models.CharField(max_length=100, blank=True, db_index=True)
     postal_code = models.CharField(max_length=20, blank=True)
     address = models.TextField(blank=True)
 

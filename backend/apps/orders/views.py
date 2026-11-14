@@ -20,9 +20,13 @@ class OrderListCreateView(generics.ListCreateAPIView):
     ]
 
     def get_queryset(self):
-        qs = Order.objects.filter(
-            organization__in=organizations_for_user(self.request.user),
-        ).distinct()
+        qs = (
+            Order.objects.filter(
+                organization__in=organizations_for_user(self.request.user),
+            )
+            .prefetch_related("items")
+            .distinct()
+        )
 
         organization_id = self.request.query_params.get("organization")
         if organization_id:
@@ -44,9 +48,13 @@ class OrderDetailView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        return Order.objects.filter(
-            organization__in=organizations_for_user(self.request.user),
-        ).distinct()
+        return (
+            Order.objects.filter(
+                organization__in=organizations_for_user(self.request.user),
+            )
+            .prefetch_related("items")
+            .distinct()
+        )
 
     def perform_update(self, serializer):
         if serializer.instance.status != Order.Status.DRAFT:
