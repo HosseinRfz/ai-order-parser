@@ -104,7 +104,7 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-white/30 bg-panel/55 px-3 py-2.5 backdrop-blur-xl dark:border-white/10 sm:gap-3 sm:px-4 sm:py-3 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2.5 shadow-[0_4px_16px_rgba(11,31,36,0.06)] backdrop-blur-xl dark:border-white/10 sm:gap-3 sm:px-4 sm:py-3 lg:hidden">
           <DateTimeBadge variant="header" className="shrink-0" />
           {organizations.length > 0 ? (
             <StorePicker
@@ -134,7 +134,7 @@ export function AppShell() {
           </Button>
         </header>
 
-        <header className="sticky top-0 z-30 hidden items-center justify-between gap-4 border-b border-white/30 bg-panel/55 px-6 py-3 backdrop-blur-xl dark:border-white/10 lg:flex lg:px-8">
+        <header className="sticky top-0 z-30 hidden items-center justify-between gap-4 border-b border-line bg-panel px-6 py-3 shadow-[0_4px_16px_rgba(11,31,36,0.06)] backdrop-blur-xl dark:border-white/10 lg:flex lg:px-8">
           <DateTimeBadge variant="header" className="shrink-0" />
           {organizations.length > 0 ? (
             <div className="flex min-w-0 items-center gap-3">

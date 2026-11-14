@@ -142,7 +142,7 @@ export function ProductsPage() {
               {products.map((product) => (
                 <div
                   key={product.id}
-                  className="rounded-xl border border-line/80 bg-mist/30 p-3"
+                  className="rounded-xl border border-line bg-field p-3 shadow-[0_1px_3px_rgba(11,31,36,0.05)]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">

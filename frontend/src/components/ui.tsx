@@ -52,6 +52,9 @@ function EyeOffIcon({ className = '' }: { className?: string }) {
   )
 }
 
+const fieldControlClass =
+  'w-full rounded-xl border border-line bg-field px-3 py-2.5 text-sm text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1px_2px_rgba(11,31,36,0.06)] outline-none transition placeholder:text-ink-soft/55 focus:border-sage focus:ring-4 focus:ring-sage/15 dark:border-white/15 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:px-3.5'
+
 export function Button({
   variant = 'primary',
   className = '',
@@ -63,7 +66,7 @@ export function Button({
     primary:
       'bg-sage text-white hover:bg-sage-bright shadow-[0_8px_20px_rgba(31,111,102,0.25)]',
     secondary:
-      'bg-panel/60 text-ink border border-white/35 backdrop-blur-md hover:border-sage/40 hover:bg-mist dark:border-white/10',
+      'bg-field text-ink border border-line shadow-[0_1px_2px_rgba(11,31,36,0.05)] hover:border-sage/40 hover:bg-mist dark:border-white/15',
     ghost: 'bg-transparent text-ink-soft hover:bg-mist',
     danger: 'bg-danger text-white hover:opacity-90',
   }[variant]
@@ -88,14 +91,12 @@ export function Input({
   const inputType = isPassword ? (visible ? 'text' : 'password') : type
 
   return (
-    <label className={`mx-auto block w-full max-w-[17.5rem] space-y-1.5 sm:mx-0 sm:max-w-none ${className}`}>
-      {label ? <span className="text-sm font-medium text-ink-soft">{label}</span> : null}
+    <label className={`mx-auto block w-full max-w-[17.5rem] space-y-2 sm:mx-0 sm:max-w-none sm:space-y-1.5 ${className}`}>
+      {label ? <span className="text-sm font-semibold text-ink">{label}</span> : null}
       <span className="relative block">
         <input
           type={inputType}
-          className={`w-full rounded-xl border border-white/35 bg-panel/50 px-3 py-2 text-sm text-ink outline-none backdrop-blur-md transition focus:border-sage focus:ring-4 focus:ring-sage/15 dark:border-white/10 sm:px-3.5 sm:py-2.5 ${
-            isPassword ? 'pe-11' : ''
-          }`}
+          className={`${fieldControlClass} ${isPassword ? 'pe-11' : ''}`}
           {...props}
         />
         {isPassword ? (
@@ -123,12 +124,9 @@ export function Textarea({
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string }) {
   return (
-    <label className={`mx-auto block w-full max-w-[17.5rem] space-y-1.5 sm:mx-0 sm:max-w-none ${className}`}>
-      {label ? <span className="text-sm font-medium text-ink-soft">{label}</span> : null}
-      <textarea
-        className="w-full rounded-xl border border-white/35 bg-panel/50 px-3 py-2 text-sm text-ink outline-none backdrop-blur-md transition focus:border-sage focus:ring-4 focus:ring-sage/15 dark:border-white/10 sm:px-3.5 sm:py-2.5"
-        {...props}
-      />
+    <label className={`mx-auto block w-full max-w-[17.5rem] space-y-2 sm:mx-0 sm:max-w-none sm:space-y-1.5 ${className}`}>
+      {label ? <span className="text-sm font-semibold text-ink">{label}</span> : null}
+      <textarea className={fieldControlClass} {...props} />
       {error ? <span className="block text-xs text-danger">{error}</span> : null}
     </label>
   )
@@ -199,13 +197,13 @@ export function Select({
   }
 
   return (
-    <div className={`mx-auto block w-full max-w-[17.5rem] space-y-1.5 sm:mx-0 sm:max-w-none ${className}`}>
-      {label ? <span className="block text-sm font-medium text-ink-soft">{label}</span> : null}
+    <div className={`mx-auto block w-full max-w-[17.5rem] space-y-2 sm:mx-0 sm:max-w-none sm:space-y-1.5 ${className}`}>
+      {label ? <span className="block text-sm font-semibold text-ink">{label}</span> : null}
       <div ref={rootRef} className="relative">
         <button
           type="button"
           disabled={disabled}
-          className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/40 bg-panel/65 px-3 py-2 text-sm text-ink shadow-[0_8px_24px_rgba(11,31,36,0.06)] outline-none backdrop-blur-xl transition hover:bg-panel/80 focus:border-sage focus:ring-4 focus:ring-sage/15 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 sm:px-3.5 sm:py-2.5"
+          className={`flex items-center justify-between gap-2 ${fieldControlClass} disabled:cursor-not-allowed disabled:opacity-50`}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listId}
@@ -228,7 +226,7 @@ export function Select({
           <div
             id={listId}
             role="listbox"
-            className="absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 overflow-hidden rounded-2xl border border-white/40 bg-panel/85 text-ink shadow-[0_24px_60px_rgba(11,31,36,0.16)] backdrop-blur-xl dark:border-white/10 dark:bg-[#171c21]/92 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+            className="absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 overflow-hidden rounded-2xl border border-line bg-field text-ink shadow-[0_18px_40px_rgba(11,31,36,0.14)] dark:border-white/15 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
           >
             <div className="max-h-64 overflow-y-auto p-1.5">
               {options.map((option) => {
@@ -316,7 +314,7 @@ export function Panel({
 }) {
   return (
     <section
-      className={`rounded-2xl border border-white/40 bg-panel/70 p-3 shadow-[0_12px_40px_rgba(11,31,36,0.06)] backdrop-blur-xl dark:border-white/10 dark:shadow-[0_12px_40px_rgba(0,0,0,0.35)] sm:p-5 ${className}`}
+      className={`rounded-2xl border border-line bg-panel p-3.5 shadow-[0_10px_28px_rgba(11,31,36,0.08)] backdrop-blur-xl dark:border-white/12 dark:shadow-[0_12px_40px_rgba(0,0,0,0.35)] sm:p-5 ${className}`}
     >
       {children}
     </section>

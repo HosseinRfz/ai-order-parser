@@ -6,25 +6,26 @@
   --font-sans: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --color-ink: #182027;
   --color-ink-soft: #5b6b75;
-  --color-mist: rgba(241, 243, 245, 0.72);
-  --color-mist-deep: rgba(228, 232, 236, 0.82);
+  --color-mist: rgba(236, 240, 243, 0.92);
+  --color-mist-deep: rgba(220, 227, 233, 0.95);
   --color-sage: #1f6f66;
   --color-sage-bright: #2a8f83;
   --color-leaf: #5f9e86;
   --color-amber: #d4922a;
   --color-amber-soft: #f3e0b8;
   --color-danger: #c44536;
-  --color-surface: #f3f6f8;
-  --color-panel: rgba(255, 255, 255, 0.55);
-  --color-line: rgba(180, 192, 200, 0.55);
+  --color-surface: #e8eef2;
+  --color-panel: rgba(255, 255, 255, 0.88);
+  --color-line: rgba(140, 158, 170, 0.72);
+  --color-field: #ffffff;
   --color-sidebar: rgba(21, 27, 33, 0.82);
 }
 
 html.dark {
   --color-ink: #e8edf1;
   --color-ink-soft: #9aa7b2;
-  --color-mist: rgba(28, 34, 40, 0.55);
-  --color-mist-deep: rgba(38, 45, 53, 0.7);
+  --color-mist: rgba(28, 34, 40, 0.72);
+  --color-mist-deep: rgba(38, 45, 53, 0.88);
   --color-sage: #3d9b90;
   --color-sage-bright: #4aada1;
   --color-leaf: #6fad97;
@@ -32,8 +33,9 @@ html.dark {
   --color-amber-soft: #4a3d24;
   --color-danger: #e06b5c;
   --color-surface: #0c1014;
-  --color-panel: rgba(23, 28, 33, 0.48);
-  --color-line: rgba(90, 108, 120, 0.35);
+  --color-panel: rgba(23, 28, 33, 0.72);
+  --color-line: rgba(110, 128, 142, 0.45);
+  --color-field: #1a2128;
   --color-sidebar: rgba(10, 14, 18, 0.78);
 }
 

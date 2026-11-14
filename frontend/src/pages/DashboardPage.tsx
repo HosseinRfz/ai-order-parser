@@ -105,7 +105,7 @@ export function DashboardPage() {
                 <Link
                   key={order.id}
                   to={`/orders/${order.id}`}
-                  className="block rounded-xl border border-line/80 bg-mist/30 p-3"
+                  className="block rounded-xl border border-line bg-field p-3 shadow-[0_1px_3px_rgba(11,31,36,0.05)]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-sage">

@@ -313,7 +313,7 @@ export function OrdersPage() {
             applyFilters()
           }}
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
             <Select
               label="وضعیت"
               value={draft.status}
@@ -499,8 +499,10 @@ export function OrdersPage() {
                 return (
                   <div
                     key={order.id}
-                    className={`rounded-xl border border-line/80 p-3 ${
-                      checked ? 'border-sage/40 bg-sage/5' : 'bg-mist/30'
+                    className={`rounded-xl border p-3 shadow-[0_1px_3px_rgba(11,31,36,0.05)] ${
+                      checked
+                        ? 'border-sage/45 bg-sage/5'
+                        : 'border-line bg-field'
                     }`}
                   >
                     <div className="flex items-start gap-3">

@@ -205,7 +205,7 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
         {items.map((item, index) => (
           <div
             key={index}
-            className="grid gap-3 rounded-2xl border border-line/80 bg-mist/40 p-3 sm:grid-cols-[1.4fr_0.5fr_0.8fr_auto]"
+            className="grid gap-3 rounded-2xl border border-line bg-mist p-3 sm:grid-cols-[1.4fr_0.5fr_0.8fr_auto]"
           >
             <Input
               label="نام محصول"

@@ -43,10 +43,10 @@ export function StorePicker({
   const isDark = appearance === 'dark'
   const triggerClass = isDark
     ? 'border-white/20 bg-white/10 text-white shadow-[0_8px_24px_rgba(0,0,0,0.2)] backdrop-blur-xl hover:bg-white/16'
-    : 'border-white/40 bg-panel/65 text-ink shadow-[0_8px_24px_rgba(11,31,36,0.06)] backdrop-blur-xl hover:bg-panel/80 dark:border-white/10'
+    : 'border-line bg-field text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_1px_2px_rgba(11,31,36,0.06)] hover:bg-white dark:border-white/15 dark:bg-field'
   const menuClass = isDark
     ? 'border-white/20 bg-[#12181e]/72 text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-2xl'
-    : 'border-white/40 bg-panel/85 text-ink shadow-[0_24px_60px_rgba(11,31,36,0.16)] dark:border-white/10 dark:bg-[#171c21]/92 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]'
+    : 'border-line bg-field text-ink shadow-[0_18px_40px_rgba(11,31,36,0.14)] dark:border-white/15 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]'
   const optionIdle = isDark
     ? 'text-white/75 hover:bg-white/10 hover:text-white'
     : 'text-ink-soft hover:bg-mist/80 hover:text-ink'

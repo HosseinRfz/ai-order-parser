@@ -30,6 +30,20 @@ npm run dev
 
 The app runs at `http://127.0.0.1:5173` and proxies `/api` to the backend.
 
+## Docker deploy
+
+```bash
+cp .env.example .env
+# edit SECRET_KEY, DB_PASSWORD, DEEPSEEK_API_KEY, and hosts/origins
+
+docker compose up --build -d
+```
+
+App: `http://localhost` (or `APP_PORT`)  
+API via nginx: `/api/v1/` · Admin: `/admin/` · Uploads: `/media/`
+
+Services: `db` (Postgres), `backend` (Gunicorn + Tesseract), `frontend` (nginx SPA + reverse proxy).
+
 ## UI features
 
 - JWT register / login (store creation is optional)

@@ -204,7 +204,7 @@ export function OrderDetailPage() {
                   {items.map((item, index) => (
                     <div
                       key={item.id ?? `${item.product_name}-${index}`}
-                      className="rounded-xl border border-line/70 bg-mist/30 p-3 text-sm"
+                      className="rounded-xl border border-line bg-field p-3 text-sm shadow-[0_1px_3px_rgba(11,31,36,0.05)]"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-medium">

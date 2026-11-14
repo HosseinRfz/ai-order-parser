@@ -8,6 +8,8 @@ django-filter==26.2
 djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1
 drf-spectacular==0.30.0
+gunicorn==25.3.0
+whitenoise==6.12.0
 flatbuffers==25.12.19
 h11==0.16.0
 httpcore2==2.16.0
