@@ -3,8 +3,9 @@
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/ai-order-parser}"
-REPO_URL="${REPO_URL:-https://github.com/HosseinRfz/ai-order-parser.git}"
 BRANCH="${BRANCH:-without-embedding}"
+PUBLIC_REPO_URL="https://github.com/HosseinRfz/ai-order-parser.git"
+REPO_URL="${REPO_URL:-$PUBLIC_REPO_URL}"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "Docker is required on the server." >&2
@@ -12,6 +13,9 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 mkdir -p "$(dirname "$APP_DIR")"
+if [[ -d "$APP_DIR" && ! -d "$APP_DIR/.git" ]]; then
+  rm -rf "$APP_DIR"
+fi
 if [[ ! -d "$APP_DIR/.git" ]]; then
   git clone -b "$BRANCH" "$REPO_URL" "$APP_DIR"
 fi
@@ -21,6 +25,7 @@ git remote set-url origin "$REPO_URL"
 git fetch --prune origin
 git checkout "$BRANCH"
 git reset --hard "origin/$BRANCH"
+git remote set-url origin "$PUBLIC_REPO_URL"
 
 : "${SECRET_KEY:?SECRET_KEY is required}"
 : "${DB_PASSWORD:?DB_PASSWORD is required}"
