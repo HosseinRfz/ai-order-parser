@@ -30,19 +30,31 @@ npm run dev
 
 The app runs at `http://127.0.0.1:5173` and proxies `/api` to the backend.
 
-## Docker deploy
+## Docker deploy (local or VPS)
 
 ```bash
 cp .env.example .env
-# edit SECRET_KEY, DB_PASSWORD, DEEPSEEK_API_KEY, and hosts/origins
+# Required: SECRET_KEY, DB_PASSWORD
+# Recommended: DEEPSEEK_API_KEY, ALLOWED_HOSTS, CSRF/CORS origins, FRONTEND_URL
+# Production email reset: set SMTP (EMAIL_BACKEND=smtp + EMAIL_HOST/…)
 
 docker compose up --build -d
+# or: bash scripts/server-deploy.sh
 ```
 
-App: `http://localhost` (or `APP_PORT`)  
+App: `http://SERVER_IP` (or `APP_PORT`)  
 API via nginx: `/api/v1/` · Admin: `/admin/` · Uploads: `/media/`
 
 Services: `db` (Postgres), `backend` (Gunicorn + Tesseract), `frontend` (nginx SPA + reverse proxy).
+
+### Server checklist
+
+1. Install Docker Engine + Compose plugin on the VPS  
+2. Clone the repo (`without-embedding` branch if needed)  
+3. Create `.env` from `.env.example` with production values  
+4. Open firewall port `80` (and `443` if you add TLS later)  
+5. Run `bash scripts/server-deploy.sh`  
+6. Put a TLS reverse proxy (Caddy/Nginx) in front for HTTPS when you have a domain
 
 ## UI features
 
