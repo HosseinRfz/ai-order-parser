@@ -3,6 +3,10 @@
 *.env
 !.env.example
 
+# Local deploy credentials (never commit)
+.deploy-keys/
+without-embedding
+
 # Python
 venv/
 __pycache__/

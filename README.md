@@ -47,7 +47,7 @@ API via nginx: `/api/v1/` · Admin: `/admin/` · Uploads: `/media/`
 
 Services: `db` (Postgres), `backend` (Gunicorn + Tesseract), `frontend` (nginx SPA + reverse proxy).
 
-### Server checklist
+### Server checklist (manual)
 
 1. Install Docker Engine + Compose plugin on the VPS  
 2. Clone the repo (`without-embedding` branch if needed)  
@@ -55,6 +55,32 @@ Services: `db` (Postgres), `backend` (Gunicorn + Tesseract), `frontend` (nginx S
 4. Open firewall port `80` (and `443` if you add TLS later)  
 5. Run `bash scripts/server-deploy.sh`  
 6. Put a TLS reverse proxy (Caddy/Nginx) in front for HTTPS when you have a domain
+
+### GitHub Actions deploy (recommended)
+
+Workflow: `.github/workflows/deploy.yml` (runs on push to `without-embedding` and manually).
+
+1. Generate a deploy key: `bash scripts/bootstrap-deploy-key.sh`  
+2. Add the **public** key to the server `~/.ssh/authorized_keys`  
+3. In GitHub → **Settings → Secrets and variables → Actions** add:
+
+| Secret | Example |
+|--------|---------|
+| `DEPLOY_HOST` | `87.107.128.41` |
+| `DEPLOY_PORT` | `32489` |
+| `DEPLOY_USER` | `root` |
+| `DEPLOY_SSH_KEY` | contents of `.deploy-keys/github_actions_deploy` |
+| `SECRET_KEY` | long random string |
+| `DB_PASSWORD` | strong DB password |
+| `ALLOWED_HOSTS` | `87.107.128.41,localhost,127.0.0.1,backend` |
+| `FRONTEND_URL` | `http://87.107.128.41` |
+| `CSRF_TRUSTED_ORIGINS` | `http://87.107.128.41` |
+| `CORS_ALLOWED_ORIGINS` | `http://87.107.128.41` |
+| `DEEPSEEK_API_KEY` | your API key |
+| `DB_NAME` / `DB_USER` | optional (defaults in workflow) |
+
+4. Create a GitHub **Environment** named `production` (optional protection rules)  
+5. Push to `without-embedding` or run **Actions → Deploy production → Run workflow**
 
 ## UI features
 
