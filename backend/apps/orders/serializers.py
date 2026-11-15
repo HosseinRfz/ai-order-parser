@@ -63,9 +63,11 @@ class OrderSerializer(serializers.ModelSerializer):
             "status",
             "processing_status",
             "created_by",
-            "created_at",
             "updated_at",
         ]
+        extra_kwargs = {
+            "created_at": {"required": False},
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

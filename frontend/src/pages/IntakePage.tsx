@@ -213,8 +213,13 @@ export function IntakePage() {
                 سفارش داشته باشد، به‌صورت جداگانه ساخته می‌شوند. برای CSV از ستون‌های{' '}
                 <code className="rounded bg-mist px-1 text-xs" dir="ltr">
                   order_number, buyer_*, city, product_name, quantity, unit_price
+                </code>
+                ؛ ستون اختیاری{' '}
+                <code className="rounded bg-mist px-1 text-xs" dir="ltr">
+                  created_at / order_date
                 </code>{' '}
-                استفاده کنید.
+                برای تاریخ ثبت سفارش. در PDF/تصویر/متن اگر تاریخ ثبت در محتوا باشد تشخیص داده
+                می‌شود.
               </p>
               {error ? <ErrorBanner message={error} /> : null}
               <div

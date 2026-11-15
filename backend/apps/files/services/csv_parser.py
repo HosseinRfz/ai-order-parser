@@ -3,6 +3,8 @@ import io
 
 from decimal import Decimal, InvalidOperation
 
+from apps.orders.datetime_parse import registration_datetime_from_mapping
+
 REQUIRED_COLUMNS = [
     "order_number",
     "buyer_first_name",
@@ -84,11 +86,17 @@ def parse_orders_csv(file):
             raise ValueError(f"Invalid unit price at row {row_number}.")
 
         if order_number not in orders:
+            try:
+                created_at = registration_datetime_from_mapping(row)
+            except ValueError as error:
+                raise ValueError(f"{error} at row {row_number}.") from error
+
             orders[order_number] = {
                 "buyer_first_name": (row.get("buyer_first_name") or "").strip(),
                 "buyer_last_name": (row.get("buyer_last_name") or "").strip(),
                 "buyer_phone": (row.get("buyer_phone") or "").strip(),
                 "city": (row.get("city") or "").strip(),
+                "created_at": created_at,
                 "items": [],
             }
 

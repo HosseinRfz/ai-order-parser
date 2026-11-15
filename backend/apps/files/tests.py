@@ -281,6 +281,42 @@ class OrderFileUploadAPITests(TestCase):
             )
             self.assertEqual(order.source, "CSV")
 
+    def test_csv_created_at_column_sets_registration_date(self):
+        self.authenticate()
+
+        content = (
+            "order_number,buyer_first_name,buyer_last_name,buyer_phone,"
+            "product_name,quantity,unit_price,created_at\n"
+            "2001,Ali,Rezaei,09123456789,Laptop,1,100000,2024-03-15T10:30:00+03:30\n"
+        )
+        response = self.upload_csv(content=content)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        order = Order.objects.get(source_order_number="2001")
+        self.assertEqual(
+            order.created_at.isoformat(),
+            "2024-03-15T07:00:00+00:00",
+        )
+
+    def test_csv_jalali_order_date_is_accepted(self):
+        from zoneinfo import ZoneInfo
+
+        self.authenticate()
+
+        content = (
+            "order_number,buyer_first_name,buyer_last_name,buyer_phone,"
+            "product_name,quantity,unit_price,order_date\n"
+            "2002,Ali,Rezaei,09123456789,Laptop,1,100000,1403/01/01\n"
+        )
+        response = self.upload_csv(content=content)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        order = Order.objects.get(source_order_number="2002")
+        self.assertEqual(
+            order.created_at.astimezone(ZoneInfo("Asia/Tehran")).date().isoformat(),
+            "2024-03-20",
+        )
+
     def test_csv_groups_rows_with_same_order_number(self):
         self.authenticate()
 

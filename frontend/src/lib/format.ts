@@ -54,6 +54,21 @@ export function formatDate(value: string) {
   }
 }
 
+/** `YYYY-MM-DDTHH:mm` for `<input type="datetime-local">` in local timezone. */
+export function toDatetimeLocalValue(iso?: string | null) {
+  const d = iso ? new Date(iso) : new Date()
+  if (Number.isNaN(+d)) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** Convert datetime-local value to ISO string for the API. */
+export function fromDatetimeLocalValue(value: string) {
+  const d = new Date(value)
+  if (Number.isNaN(+d)) return new Date().toISOString()
+  return d.toISOString()
+}
+
 export const orderStatusLabel: Record<OrderStatus, string> = {
   DRAFT: 'پیش‌نویس',
   PENDING: 'در انتظار',

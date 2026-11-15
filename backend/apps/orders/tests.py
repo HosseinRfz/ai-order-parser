@@ -190,6 +190,25 @@ class OrderAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
+    def test_create_order_accepts_custom_created_at(self):
+        self.authenticate(self.owner)
+
+        payload = self.valid_order_payload()
+        payload["created_at"] = "2024-03-15T10:30:00Z"
+
+        response = self.client.post(
+            self.orders_url,
+            payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        order = Order.objects.get(id=response.data["id"])
+        self.assertEqual(
+            order.created_at.isoformat().replace("+00:00", "Z"),
+            "2024-03-15T10:30:00Z",
+        )
+
     def test_non_member_cannot_create_order(self):
         self.authenticate(self.other_owner)
 

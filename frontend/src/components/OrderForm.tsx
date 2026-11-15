@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import type { Order, OrderFormValues } from '../types'
-import { formatPriceInput, parsePriceInput } from '../lib/format'
+import {
+  formatPriceInput,
+  fromDatetimeLocalValue,
+  parsePriceInput,
+  toDatetimeLocalValue,
+} from '../lib/format'
 import { Button, Input, Textarea } from './ui'
 
 type Props = {
@@ -29,6 +34,9 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
           unit_price: formatPriceInput(i.unit_price ?? ''),
         }))
       : [{ product_name: '', quantity: 1, unit_price: '' }],
+  )
+  const [createdAtLocal, setCreatedAtLocal] = useState(() =>
+    toDatetimeLocalValue(initial?.created_at),
   )
   const [busy, setBusy] = useState(false)
   const [pasteBusy, setPasteBusy] = useState(false)
@@ -110,11 +118,17 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
       return
     }
 
+    if (!createdAtLocal.trim()) {
+      setError('تاریخ ثبت سفارش لازم است.')
+      return
+    }
+
     setBusy(true)
     try {
       await onSubmit({
         organization: organizationId,
         ...buyer,
+        created_at: fromDatetimeLocalValue(createdAtLocal),
         items: cleanItems,
       })
     } catch (err) {
@@ -177,6 +191,14 @@ export function OrderForm({ organizationId, initial, submitLabel, onSubmit }: Pr
           label="کد پستی"
           value={buyer.postal_code}
           onChange={(e) => setBuyer((b) => ({ ...b, postal_code: e.target.value }))}
+          dir="ltr"
+        />
+        <Input
+          label="تاریخ ثبت سفارش"
+          type="datetime-local"
+          value={createdAtLocal}
+          onChange={(e) => setCreatedAtLocal(e.target.value)}
+          required
           dir="ltr"
         />
       </div>

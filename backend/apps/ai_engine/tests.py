@@ -212,6 +212,29 @@ class OrderExtractionAPITests(APITestCase):
 
     @patch("apps.ai_engine.services.match_extracted_products")
     @patch("apps.ai_engine.views.extract_order_data")
+    def test_extraction_applies_created_at_when_present(
+        self,
+        mock_extract,
+        mock_match,
+    ):
+        self.authenticate(self.owner)
+
+        payload = self.extracted_data.copy()
+        payload["created_at"] = "2024-03-15T10:30:00+03:30"
+        mock_extract.return_value = payload
+        mock_match.side_effect = lambda data, organization_id: data
+
+        response = self.post_valid_request()
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        order = Order.objects.get(id=response.data["order_id"])
+        self.assertEqual(
+            order.created_at.isoformat(),
+            "2024-03-15T07:00:00+00:00",
+        )
+
+    @patch("apps.ai_engine.services.match_extracted_products")
+    @patch("apps.ai_engine.views.extract_order_data")
     def test_extracted_buyer_information_is_saved(
         self,
         mock_extract,

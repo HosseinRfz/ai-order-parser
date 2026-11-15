@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.core.exceptions import ImproperlyConfigured
 from openai import OpenAI
 
+from apps.orders.datetime_parse import registration_datetime_from_mapping
 from apps.orders.models import Order, OrderItem
 from apps.products.services import find_matching_products
 
@@ -49,6 +50,7 @@ Return only a JSON object with this shape:
       "city": null,
       "postal_code": null,
       "address": null,
+      "created_at": null,
       "items": [
         {
           "product_name": "",
@@ -66,6 +68,7 @@ Rules:
 - Never invent missing information.
 - Use null for unknown values.
 - Put only the city/town name in "city"; put the full street address in "address".
+- If an order registration / invoice / order date is explicitly present in the text (Gregorian or Jalali/Persian), set "created_at" to ISO-8601 in Gregorian calendar (example: "2024-03-15T10:30:00+03:30"). Convert Jalali dates such as 1403/01/01 to Gregorian. If only a date is given with no time, use 00:00:00 with offset +03:30. If no such date appears, use null — do not invent today's date.
 - Quantity must be an integer.
 - Unit price must be numeric or null.
 - Do not calculate total prices.
@@ -184,20 +187,30 @@ def create_draft_order_from_extracted(
     source="AI",
     created_by=None,
 ):
-    order = Order.objects.create(
-        organization=organization,
-        buyer_first_name=order_data.get("buyer_first_name") or "",
-        buyer_last_name=order_data.get("buyer_last_name") or "",
-        buyer_phone=order_data.get("buyer_phone") or "",
-        city=order_data.get("city") or "",
-        postal_code=order_data.get("postal_code") or "",
-        address=order_data.get("address") or "",
-        status=Order.Status.DRAFT,
-        processing_status=Order.ProcessingStatus.COMPLETED,
-        raw_input=raw_text,
-        source=source,
-        created_by=created_by,
-    )
+    create_kwargs = {
+        "organization": organization,
+        "buyer_first_name": order_data.get("buyer_first_name") or "",
+        "buyer_last_name": order_data.get("buyer_last_name") or "",
+        "buyer_phone": order_data.get("buyer_phone") or "",
+        "city": order_data.get("city") or "",
+        "postal_code": order_data.get("postal_code") or "",
+        "address": order_data.get("address") or "",
+        "status": Order.Status.DRAFT,
+        "processing_status": Order.ProcessingStatus.COMPLETED,
+        "raw_input": raw_text,
+        "source": source,
+        "created_by": created_by,
+    }
+
+    try:
+        created_at = registration_datetime_from_mapping(order_data)
+    except ValueError:
+        created_at = None
+
+    if created_at is not None:
+        create_kwargs["created_at"] = created_at
+
+    order = Order.objects.create(**create_kwargs)
 
     created_items = [
         OrderItem.objects.create(order=order, **item_data)

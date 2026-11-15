@@ -163,6 +163,7 @@ export type OrderFormValues = {
   city: string
   postal_code: string
   address: string
+  created_at: string
   items: Array<{
     product_name: string
     quantity: number

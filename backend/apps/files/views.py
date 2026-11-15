@@ -57,18 +57,22 @@ class OrderFileUploadView(APIView):
             try:
                 with transaction.atomic():
                     for order_number, order_data in csv_orders.items():
-                        order = Order.objects.create(
-                            organization=organization,
-                            source_order_number=order_number,
-                            buyer_first_name=order_data["buyer_first_name"],
-                            buyer_last_name=order_data["buyer_last_name"],
-                            buyer_phone=order_data["buyer_phone"],
-                            city=order_data.get("city") or "",
-                            status=Order.Status.DRAFT,
-                            processing_status=(Order.ProcessingStatus.COMPLETED),
-                            source="CSV",
-                            created_by=request.user,
-                        )
+                        create_kwargs = {
+                            "organization": organization,
+                            "source_order_number": order_number,
+                            "buyer_first_name": order_data["buyer_first_name"],
+                            "buyer_last_name": order_data["buyer_last_name"],
+                            "buyer_phone": order_data["buyer_phone"],
+                            "city": order_data.get("city") or "",
+                            "status": Order.Status.DRAFT,
+                            "processing_status": Order.ProcessingStatus.COMPLETED,
+                            "source": "CSV",
+                            "created_by": request.user,
+                        }
+                        if order_data.get("created_at") is not None:
+                            create_kwargs["created_at"] = order_data["created_at"]
+
+                        order = Order.objects.create(**create_kwargs)
 
                         created_items = []
 

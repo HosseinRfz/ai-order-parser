@@ -15,6 +15,7 @@ import {
   sourceLabel,
   toFaDigits,
 } from '../lib/format'
+import { exportOrdersCsv, exportOrdersPdf } from '../lib/orderExport'
 import {
   Badge,
   Button,
@@ -70,6 +71,7 @@ export function OrdersPage() {
   const [busyId, setBusyId] = useState<number | null>(null)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [bulkBusy, setBulkBusy] = useState(false)
+  const [exportError, setExportError] = useState('')
 
   const ordersQuery = useQuery({
     queryKey: ['orders', orgId],
@@ -196,6 +198,26 @@ export function OrdersPage() {
   function clearFilters() {
     setDraft(emptyFilters)
     setApplied(emptyFilters)
+  }
+
+  const exportOrders = useMemo(() => {
+    if (!selectedIds.length) return orders
+    const selected = new Set(selectedIds)
+    return orders.filter((order) => selected.has(order.id))
+  }, [orders, selectedIds])
+
+  function runExport(kind: 'csv' | 'pdf') {
+    setExportError('')
+    if (!exportOrders.length) {
+      setExportError('سفارشی برای خروجی وجود ندارد.')
+      return
+    }
+    try {
+      if (kind === 'csv') exportOrdersCsv(exportOrders, organization?.name)
+      else exportOrdersPdf(exportOrders, organization?.name)
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'خروجی‌گیری ناموفق بود.')
+    }
   }
 
   async function confirmOne(order: Order) {
@@ -423,6 +445,39 @@ export function OrdersPage() {
           </div>
         </Panel>
       </div>
+
+      <Panel className="mb-4 !p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-ink-soft">
+            {selectedIds.length
+              ? `خروجی از ${toFaDigits(selectedIds.length)} سفارش انتخاب‌شده`
+              : `خروجی از ${toFaDigits(orders.length)} سفارش فیلترشده`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!exportOrders.length}
+              onClick={() => runExport('csv')}
+            >
+              خروجی CSV
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!exportOrders.length}
+              onClick={() => runExport('pdf')}
+            >
+              خروجی PDF
+            </Button>
+          </div>
+        </div>
+        {exportError ? (
+          <div className="mt-3">
+            <ErrorBanner message={exportError} />
+          </div>
+        ) : null}
+      </Panel>
 
       {selectedIds.length > 0 ? (
         <Panel className="mb-4 !p-4">
