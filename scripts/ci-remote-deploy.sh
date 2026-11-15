@@ -3,29 +3,12 @@
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/ai-order-parser}"
-BRANCH="${BRANCH:-without-embedding}"
-PUBLIC_REPO_URL="https://github.com/HosseinRfz/ai-order-parser.git"
-REPO_URL="${REPO_URL:-$PUBLIC_REPO_URL}"
+cd "$APP_DIR"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "Docker is required on the server." >&2
   exit 1
 fi
-
-mkdir -p "$(dirname "$APP_DIR")"
-if [[ -d "$APP_DIR" && ! -d "$APP_DIR/.git" ]]; then
-  rm -rf "$APP_DIR"
-fi
-if [[ ! -d "$APP_DIR/.git" ]]; then
-  git clone -b "$BRANCH" "$REPO_URL" "$APP_DIR"
-fi
-
-cd "$APP_DIR"
-git remote set-url origin "$REPO_URL"
-git fetch --prune origin
-git checkout "$BRANCH"
-git reset --hard "origin/$BRANCH"
-git remote set-url origin "$PUBLIC_REPO_URL"
 
 : "${SECRET_KEY:?SECRET_KEY is required}"
 : "${DB_PASSWORD:?DB_PASSWORD is required}"
@@ -63,13 +46,13 @@ docker compose up --build -d
 docker compose ps
 
 echo "Waiting for HTTP..."
-for _ in $(seq 1 30); do
+for _ in $(seq 1 40); do
   code="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1/ || true)"
   if [[ "$code" == "200" || "$code" == "304" ]]; then
     echo "Frontend OK ($code)"
     break
   fi
-  sleep 2
+  sleep 3
 done
 
 login_code="$(
